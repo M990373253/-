@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>每日必做 · 打卡清单</title>
+<script src="https://aisearch-task.bj.bcebos.com/static/tailwindcss-3.4.17.js"></script>
+<style>
+  :root{
+    --brand-rgb: 255, 107, 94;
+    --mint-rgb: 34, 186, 155;
+    --ink: #2A2320;
+    --ink-soft: #6B625C;
+  }
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'PingFang SC','HarmonyOS Sans SC','Microsoft YaHei',-apple-system,'Helvetica Neue',sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 8% -6%, rgba(255,107,94,.16), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(34,186,155,.14), transparent 62%),
+      radial-gradient(760px 620px at 60% 110%, rgba(255,190,120,.16), transparent 60%),
+      linear-gradient(160deg,#FFF9F4 0%,#FFFDFB 45%,#F3FBF8 100%);
+    background-attachment:fixed;
+    -webkit-font-smoothing:antialiased;
+  }
+  .serif{font-family:'Songti SC','STSong','SimSun',Georgia,serif;}
+  .mono{font-family:'SF Mono','Menlo','Consolas','Courier New',monospace;}
+
+  .glass{
+    background:rgba(255,255,255,.78);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    border:1px solid rgba(255,255,255,.85);
+    box-shadow:0 10px 30px -18px rgba(90,60,40,.35), 0 2px 8px -4px rgba(90,60,40,.10);
+  }
+
+  @keyframes riseIn{
+    from{opacity:.94; transform:translateY(10px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+  .rise{animation:riseIn .55s cubic-bezier(.2,.8,.2,1) both;}
+  .stagger>*{animation:riseIn .55s cubic-bezier(.2,.8,.2,1) both;}
+  .stagger>*:nth-child(1){animation-delay:.02s}
+  .stagger>*:nth-child(2){animation-delay:.07s}
+  .stagger>*:nth-child(3){animation-delay:.12s}
+  .stagger>*:nth-child(4){animation-delay:.17s}
+  .stagger>*:nth-child(5){animation-delay:.22s}
+  .stagger>*:nth-child(6){animation-delay:.27s}
+  .stagger>*:nth-child(7){animation-delay:.32s}
+  .stagger>*:nth-child(8){animation-delay:.37s}
+  .stagger>*:nth-child(9){animation-delay:.42s}
+  .stagger>*:nth-child(10){animation-delay:.47s}
+
+  /* 勾选框 */
+  .task-check,.sub-check{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;}
+  .tick-box{
+    width:26px;height:26px;border-radius:9px;
+    border:2px solid #E0D6CE;background:#fff;
+    display:flex;align-items:center;justify-content:center;
+    transition:all .22s cubic-bezier(.2,.8,.2,1);
+    flex:0 0 auto;
+  }
+  .tick-box svg{opacity:0;transform:scale(.5);transition:all .22s cubic-bezier(.2,.8,.2,1);}
+  .tick-box svg.dash{display:none;}
+  .task-check:checked + .tick-box,
+  .sub-check:checked + .tick-box{
+    background:rgb(var(--mint-rgb));
+    border-color:rgb(var(--mint-rgb));
+    box-shadow:0 6px 14px -6px rgba(var(--mint-rgb),.9);
+  }
+  .task-check:checked + .tick-box svg.check,
+  .sub-check:checked + .tick-box svg.check{opacity:1;transform:scale(1);display:block;}
+  .task-check:indeterminate + .tick-box{
+    background:rgba(var(--mint-rgb),.85);
+    border-color:rgb(var(--mint-rgb));
+  }
+  .task-check:indeterminate + .tick-box svg.check{display:none;}
+  .task-check:indeterminate + .tick-box svg.dash{display:block;opacity:1;transform:scale(1);}
+  .task-check:focus-visible + .tick-box,
+  .sub-check:focus-visible + .tick-box{outline:3px solid rgba(var(--brand-rgb),.45);outline-offset:2px;}
+
+  .task-row{transition:background .2s ease;}
+  .task-row:hover{background:rgba(var(--brand-rgb),.045);}
+  .task-name{transition:color .2s ease;}
+  .task-check:checked ~ .task-name{color:#A9A29C;text-decoration:line-through;text-decoration-color:rgba(var(--mint-rgb),.9);text-decoration-thickness:2px;}
+
+  /* 子任务小勾 */
+  .sub-tick{
+    width:20px;height:20px;border-radius:7px;
+    border:2px solid #E5DBD3; background:#fff;
+    display:flex;align-items:center;justify-content:center;
+    transition:all .2s cubic-bezier(.2,.8,.2,1);
+    flex:0 0 auto;
+  }
+  .sub-tick svg{opacity:0;transform:scale(.5);transition:all .2s cubic-bezier(.2,.8,.2,1);}
+  .sub-check:checked + .sub-tick{
+    background:rgb(var(--mint-rgb));
+    border-color:rgb(var(--mint-rgb));
+    box-shadow:0 4px 10px -5px rgba(var(--mint-rgb),.8);
+  }
+  .sub-check:checked + .sub-tick svg{opacity:1;transform:scale(1);}
+  .sub-name{transition:color .2s ease;}
+  .sub-check:checked ~ .sub-name{color:#A9A29C;text-decoration:line-through;text-decoration-color:rgba(var(--mint-rgb),.8);text-decoration-thickness:1.5px;}
+  .sub-row:hover{background:rgba(var(--mint-rgb),.07);}
+
+  /* 展开箭头 */
+  .chevron{transition:transform .25s ease;}
+  .expanded .chevron{transform:rotate(90deg);}
+
+  .icon-btn{
+    display:inline-flex;align-items:center;justify-content:center;
+    border-radius:9px;
+    color:#9A9089;
+    transition:all .18s ease;
+    cursor:pointer;
+  }
+  .icon-btn:hover{color:rgb(var(--brand-rgb));background:rgba(var(--brand-rgb),.10);}
+
+  .sub-panel{
+    overflow:hidden;
+    max-height:0;
+    transition:max-height .32s cubic-bezier(.2,.8,.2,1);
+  }
+  .task-card.expanded .sub-panel{max-height:1200px;}
+
+  @keyframes slideDown{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:translateY(0);}}
+  .sub-panel-inner > *{animation:slideDown .28s ease both;}
+
+  .sub-count{font-size:11px;color:#A9A29C;background:#F5EDE6;border-radius:10px;padding:2px 8px;white-space:nowrap;font-weight:600;}
+  .sub-count.done{color:#fff;background:rgb(var(--mint-rgb));}
+
+  .add-sub-input::placeholder{color:#B6ADA6;}
+  .edit-input{
+    border-radius:8px;border:2px solid rgb(var(--brand-rgb));
+    background:#fff;outline:none;padding:2px 8px;
+    font-size:inherit;font-weight:inherit;color:var(--ink);
+    box-shadow:0 0 0 3px rgba(var(--brand-rgb),.12);
+    width:100%;min-width:0;
+  }
+  .sub-edit-input{
+    border-radius:7px;border:2px solid rgb(var(--mint-rgb));
+    background:#fff;outline:none;padding:1px 7px;
+    font-size:inherit;color:var(--ink);
+    box-shadow:0 0 0 2px rgba(var(--mint-rgb),.14);
+    width:100%;min-width:0;
+  }
+
+  /* 拖拽 */
+  .drag-handle{
+    cursor:grab;color:#C8BEB6;
+    display:inline-flex;align-items:center;justify-content:center;
+    border-radius:7px;width:22px;height:26px;
+    transition:color .18s ease, background .18s ease;
+    flex:0 0 auto;
+    touch-action:none;
+  }
+  .drag-handle:hover{color:rgb(var(--brand-rgb));background:rgba(var(--brand-rgb),.08);}
+  .drag-handle:active{cursor:grabbing;}
+  .sub-drag-handle{
+    cursor:grab;color:#D5CCC4;
+    display:inline-flex;align-items:center;justify-content:center;
+    border-radius:6px;width:18px;height:22px;
+    transition:color .18s ease, background .18s ease;
+    flex:0 0 auto;
+    touch-action:none;
+  }
+  .sub-drag-handle:hover{color:rgb(var(--mint-rgb));background:rgba(var(--mint-rgb),.10);}
+  .sub-drag-handle:active{cursor:grabbing;}
+
+  .task-card.dragging{opacity:.45;transform:scale(.985);transition:transform .15s ease,opacity .15s ease;}
+  .task-card.drag-over-top{box-shadow:inset 0 3px 0 0 rgb(var(--brand-rgb));}
+  .task-card.drag-over-bottom{box-shadow:inset 0 -3px 0 0 rgb(var(--brand-rgb));}
+
+  .sub-row.dragging-sub{opacity:.4;}
+  .sub-row.drag-over-top{box-shadow:inset 0 2px 0 0 rgb(var(--mint-rgb));border-radius:8px;}
+  .sub-row.drag-over-bottom{box-shadow:inset 0 -2px 0 0 rgb(var(--mint-rgb));border-radius:8px;}
+
+  .name-editable{cursor:text;}
+  .name-editable:hover{background:rgba(var(--brand-rgb),.06);border-radius:6px;}
+  .sub-name-editable{cursor:text;}
+  .sub-name-editable:hover{background:rgba(var(--mint-rgb),.10);border-radius:5px;}
+
+  .ring-track{stroke:rgba(255,107,94,.15);}
+  .ring-bar{stroke:url(#ringGrad);stroke-linecap:round;transition:stroke-dashoffset .7s cubic-bezier(.2,.8,.2,1);}
+
+  .bar{transition:height .7s cubic-bezier(.2,.8,.2,1), background .3s ease;}
+
+  @keyframes pop{0%{transform:scale(.8);opacity:0}60%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+  .celebrate{animation:pop .45s cubic-bezier(.2,.8,.2,1) both;}
+
+  ::selection{background:rgba(var(--brand-rgb),.25);}
+  button{font-family:inherit;}
+  input{font-family:inherit;}
+</style>
+</head>
+<body>
+<div class="min-h-screen w-full px-4 py-6 md:px-8 md:py-10">
+  <div class="mx-auto w-full max-w-[1080px]">
+
+    <header class="rise flex flex-wrap items-end justify-between gap-4 mb-6 md:mb-8">
+      <div>
+        <div class="flex items-center gap-2 mb-2">
+          <span class="inline-flex items-center justify-center w-[30px] h-[30px] rounded-[10px] bg-[rgb(var(--brand-rgb))] shadow-lg shadow-[rgba(255,107,94,.35)]">
+            <svg viewBox="0 0 24 24" class="w-[18px] h-[18px] shrink-0" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+          <span class="text-[12px] tracking-[.22em] uppercase text-[var(--ink-soft)] font-semibold">Daily Checklist</span>
+        </div>
+        <h1 class="serif text-[30px] md:text-[42px] leading-tight font-bold tracking-tight">每日必做 · 打卡清单</h1>
+        <p id="dateLine" class="text-[15px] md:text-[16px] text-[var(--ink-soft)] mt-2">正在读取日期…</p>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div class="glass rounded-2xl px-4 py-3 text-center min-w-[104px]">
+          <div id="streakNum" class="mono text-[28px] leading-none font-bold text-[rgb(var(--brand-rgb))]">0</div>
+          <div class="text-[12px] text-[var(--ink-soft)] mt-1 tracking-wide">连续达标 · 天</div>
+        </div>
+        <div class="glass rounded-2xl px-4 py-3 text-center min-w-[104px]">
+          <div id="doneTotalNum" class="mono text-[28px] leading-none font-bold text-[rgb(var(--mint-rgb))]">0</div>
+          <div class="text-[12px] text-[var(--ink-soft)] mt-1 tracking-wide">累计打卡 · 次</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-[1.55fr_1fr] gap-5 md:gap-6 items-start">
+
+      <section class="glass rounded-3xl p-5 md:p-7 rise">
+        <div class="flex flex-col sm:flex-row items-center gap-6 sm:gap-7">
+          <div class="relative shrink-0 w-[150px] h-[150px]">
+            <svg viewBox="0 0 130 130" class="w-[150px] h-[150px] -rotate-90">
+              <defs>
+                <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#FF6B5E"/>
+                  <stop offset="100%" stop-color="#22BA9B"/>
+                </linearGradient>
+              </defs>
+              <circle class="ring-track" cx="65" cy="65" r="54" fill="none" stroke-width="11"/>
+              <circle id="ringBar" class="ring-bar" cx="65" cy="65" r="54" fill="none" stroke-width="11" stroke-dasharray="339.29" stroke-dashoffset="339.29"/>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <div id="pctNum" class="mono text-[34px] leading-none font-bold">0<span class="text-[16px] font-semibold align-super">%</span></div>
+              <div id="pctSub" class="text-[12px] text-[var(--ink-soft)] mt-1">今日进度</div>
+            </div>
+          </div>
+
+          <div class="flex-1 text-center sm:text-left">
+            <h2 class="serif text-[22px] md:text-[26px] font-bold leading-snug" id="todayTitle">今天，先把这几件小事做完</h2>
+            <p class="text-[15px] md:text-[16px] leading-relaxed text-[var(--ink-soft)] mt-2" id="todayTip">拖左侧 ≡ 可调整顺序，双击任务名可重命名。点 ⌄ 展开子任务。</p>
+            <div class="flex flex-wrap gap-2 mt-4 justify-center sm:justify-start">
+              <button id="addTopBtn" class="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[14px] font-semibold text-white bg-[rgb(var(--brand-rgb))] hover:brightness-105 active:scale-[.97] transition shadow-md shadow-[rgba(255,107,94,.35)]">
+                <svg viewBox="0 0 24 24" class="w-[16px] h-[16px] shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                添加任务
+              </button>
+              <button id="clearBtn" class="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[14px] font-semibold text-[var(--ink-soft)] bg-white/70 border border-[#EDE3DB] hover:bg-white active:scale-[.97] transition">
+                <svg viewBox="0 0 24 24" class="w-[16px] h-[16px] shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                清空今日勾选
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="addPanel" class="hidden mt-6">
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input id="taskInput" type="text" maxlength="40" placeholder="写一件今天必须做的事，例如：背 20 个单词…"
+              class="flex-1 rounded-2xl border border-[#EDE3DB] bg-white/85 px-4 py-3 text-[16px] outline-none focus:border-[rgb(var(--brand-rgb))] focus:ring-4 focus:ring-[rgba(255,107,94,.14)] transition">
+            <button id="confirmAdd" class="rounded-2xl px-6 py-3 text-[15px] font-bold text-white bg-[rgb(var(--mint-rgb))] hover:brightness-105 active:scale-[.98] transition shadow-md shadow-[rgba(34,186,155,.32)] whitespace-nowrap">加入清单</button>
+          </div>
+          <p class="text-[12px] text-[var(--ink-soft)] mt-2">回车也能快速添加 · 最多 40 字 · 添加后可编辑或拖拽排序</p>
+        </div>
+
+        <div class="mt-6">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-[16px] font-bold">今日清单 <span id="countTag" class="mono text-[13px] font-semibold text-[var(--ink-soft)]">0 / 0</span></h3>
+            <button id="resetBtn" class="text-[13px] text-[var(--ink-soft)] underline decoration-dotted underline-offset-4 hover:text-[rgb(var(--brand-rgb))] transition">恢复默认清单</button>
+          </div>
+          <ul id="taskList" class="stagger flex flex-col gap-2.5"></ul>
+          <p id="emptyState" class="hidden text-center text-[15px] text-[var(--ink-soft)] py-8">清单空空的，点「添加任务」写点什么吧。</p>
+        </div>
+      </section>
+
+      <aside class="flex flex-col gap-5">
+        <div class="glass rounded-3xl p-5 md:p-6 rise">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="text-[16px] font-bold">最近 7 天完成率</h3>
+            <span class="text-[12px] text-[var(--ink-soft)]">达标线 100%</span>
+          </div>
+          <p class="text-[13px] text-[var(--ink-soft)] mb-4">柱越高说明那天做得越完整（子任务单独计入）。</p>
+          <div id="weekChart" class="flex items-end justify-between gap-2 h-[150px] px-1"></div>
+        </div>
+
+        <div class="glass rounded-3xl p-5 md:p-6 rise">
+          <h3 class="text-[16px] font-bold mb-3">本月小结</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-2xl bg-[rgba(var(--brand-rgb),.07)] p-3.5">
+              <div id="mDays" class="mono text-[24px] leading-none font-bold text-[rgb(var(--brand-rgb))]">0</div>
+              <div class="text-[12px] text-[var(--ink-soft)] mt-1.5">本月达标天数</div>
+            </div>
+            <div class="rounded-2xl bg-[rgba(var(--mint-rgb),.09)] p-3.5">
+              <div id="mRate" class="mono text-[24px] leading-none font-bold text-[rgb(var(--mint-rgb))]">0%</div>
+              <div class="text-[12px] text-[var(--ink-soft)] mt-1.5">本月平均完成率</div>
+            </div>
+          </div>
+          <div id="monthNote" class="text-[14px] leading-relaxed text-[var(--ink-soft)] mt-4">坚持的关键不是完美，而是每天都来打个勾。</div>
+        </div>
+
+        <div class="rounded-3xl p-5 md:p-6 rise" style="background:linear-gradient(140deg, rgba(var(--brand-rgb),.10), rgba(var(--mint-rgb),.12)); border:1px solid rgba(255,255,255,.7)">
+          <h3 class="text-[16px] font-bold mb-2">小贴士</h3>
+          <ul class="flex flex-col gap-2 text-[15px] leading-relaxed text-[var(--ink)]">
+            <li class="flex gap-2"><span class="text-[rgb(var(--brand-rgb))] font-bold">·</span>点任务左侧 <b>≡</b> 按住可<b>拖拽排序</b>，子任务也能拖。</li>
+            <li class="flex gap-2"><span class="text-[rgb(var(--brand-rgb))] font-bold">·</span><b>双击任务名</b>（或点 ✎ 按钮）可重命名，回车保存、Esc 取消。</li>
+            <li class="flex gap-2"><span class="text-[rgb(var(--brand-rgb))] font-bold">·</span>点 <b>▸</b> 展开添加子任务，拆成小步更好完成。</li>
+            <li class="flex gap-2"><span class="text-[rgb(var(--brand-rgb))] font-bold">·</span>勾选只记当天，第二天自动归零；清单一直保留。</li>
+            <li class="flex gap-2"><span class="text-[rgb(var(--brand-rgb))] font-bold">·</span>记录保存在本机浏览器里，不上传、免登录。</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="text-center text-[12px] text-[var(--ink-soft)] mt-8 opacity-80">
+      纯本地运行 · 免费无广告 · 数据只保存在你当前浏览器中
+    </footer>
+  </div>
+</div>
+
+<div id="toast" class="hidden fixed left-1/2 bottom-8 -translate-x-1/2 z-50">
+  <div class="celebrate glass rounded-2xl px-5 py-3.5 flex items-center gap-3 shadow-xl">
+    <span class="inline-flex items-center justify-center w-[34px] h-[34px] rounded-full bg-[rgb(var(--mint-rgb))] shrink-0">
+      <svg viewBox="0 0 24 24" class="w-[20px] h-[20px]" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    </span>
+    <span class="text-[15px] font-semibold">今日任务全部完成，太棒了！</span>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORE_KEY = "daily_checklist_v3";
+  var OLD_KEYS  = ["daily_checklist_v2","daily_checklist_v1"];
+  var LS_OK = (function(){
+    try{ var k="__t"; localStorage.setItem(k,"1"); localStorage.removeItem(k); return true; }
+    catch(e){ return false; }
+  })();
+  var memStore = {};
+
+  function rawGet(k){
+    try{ return LS_OK ? localStorage.getItem(k) : (memStore[k]||null); }catch(e){ return memStore[k]||null; }
+  }
+  function rawSet(k,v){
+    try{ if(LS_OK){ localStorage.setItem(k,v); } else { memStore[k]=v; } }catch(e){ memStore[k]=v; }
+  }
+
+  var DEFAULT_TASKS = [
+    {id:"t1", name:"喝够 8 杯水", subtasks:[
+      {id:"s1", name:"早起空腹一杯温水"},
+      {id:"s2", name:"上午 2 杯"},
+      {id:"s3", name:"下午 3 杯"},
+      {id:"s4", name:"晚上 2 杯"}
+    ]},
+    {id:"t2", name:"运动 30 分钟"},
+    {id:"t3", name:"阅读 30 分钟"},
+    {id:"t4", name:"23:00 前睡觉"},
+    {id:"t5", name:"睡前复盘 3 件事", subtasks:[
+      {id:"s1", name:"今天做得好的"},
+      {id:"s2", name:"今天可以改进的"},
+      {id:"s3", name:"明天最重要的一件事"}
+    ]}
+  ];
+
+  var state = load();
+
+  function load(){
+    var raw = rawGet(STORE_KEY);
+    if(!raw){
+      // 从旧版本迁移
+      for(var i=0;i<OLD_KEYS.length;i++){
+        var oldRaw = rawGet(OLD_KEYS[i]);
+        if(oldRaw){
+          try{
+            var old = JSON.parse(oldRaw);
+            if(old && Array.isArray(old.tasks)){
+              old.tasks.forEach(function(t){ if(!Array.isArray(t.subtasks)) t.subtasks=[]; });
+              if(!old.log || typeof old.log!=="object") old.log={};
+              if(!old.expanded || typeof old.expanded!=="object") old.expanded={};
+              var migrated = { tasks: old.tasks, log: old.log, expanded: old.expanded };
+              rawSet(STORE_KEY, JSON.stringify(migrated));
+              return migrated;
+            }
+          }catch(e){}
+        }
+      }
+    }
+    var def = { tasks: deepCopy(DEFAULT_TASKS), log: {}, expanded: {} };
+    if(!raw) return def;
+    try{
+      var o = JSON.parse(raw);
+      if(!o || typeof o!=="object") return def;
+      if(!Array.isArray(o.tasks)) o.tasks = def.tasks;
+      if(!o.log || typeof o.log!=="object") o.log = {};
+      if(!o.expanded || typeof o.expanded!=="object") o.expanded = {};
+      o.tasks = o.tasks.filter(function(t){ return t && t.id && t.name; });
+      o.tasks.forEach(function(t){ if(!Array.isArray(t.subtasks)) t.subtasks=[]; });
+      return o;
+    }catch(e){ return def; }
+  }
+  function deepCopy(o){ return JSON.parse(JSON.stringify(o)); }
+  function save(){ rawSet(STORE_KEY, JSON.stringify(state)); }
+
+  function ymd(d){
+    var y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,"0"), dd=String(d.getDate()).padStart(2,"0");
+    return y+"-"+m+"-"+dd;
+  }
+  function todayKey(){ return ymd(new Date()); }
+
+  function subId(tid, sid){ return "sub:" + tid + ":" + sid; }
+  function isSubId(x){ return typeof x==="string" && x.indexOf("sub:")===0; }
+
+  function taskLeafCount(t){ return t.subtasks && t.subtasks.length>0 ? t.subtasks.length : 1; }
+  function taskDoneCount(t, doneSet){
+    if(t.subtasks && t.subtasks.length>0){
+      var c=0;
+      t.subtasks.forEach(function(s){ if(doneSet[subId(t.id,s.id)]) c++; });
+      return c;
+    }
+    return doneSet[t.id] ? 1 : 0;
+  }
+
+  function getToday(){
+    var k = todayKey();
+    if(!state.log[k]) state.log[k] = { done:[] };
+    var rec = state.log[k];
+    if(!Array.isArray(rec.done)) rec.done = [];
+    var validIds = {};
+    state.tasks.forEach(function(t){
+      validIds[t.id] = true;
+      (t.subtasks||[]).forEach(function(s){ validIds[subId(t.id,s.id)] = true; });
+    });
+    rec.done = rec.done.filter(function(id){ return validIds[id]; });
+    return rec;
+  }
+
+  function todayDoneSet(){
+    var rec = getToday();
+    var s = {};
+    rec.done.forEach(function(id){ s[id]=true; });
+    return s;
+  }
+
+  function todayCounts(){
+    var ds = todayDoneSet();
+    var total=0, done=0;
+    state.tasks.forEach(function(t){
+      total += taskLeafCount(t);
+      done  += taskDoneCount(t, ds);
+    });
+    return {total:total, done:done};
+  }
+
+  function dayRate(d){
+    var k = ymd(d);
+    var rec = state.log[k];
+    if(!rec || !Array.isArray(rec.done)) return 0;
+    var total;
+    if(typeof rec.totalLeaf === "number" && rec.totalLeaf>0){
+      total = rec.totalLeaf;
+    }else{
+      total = 0;
+      state.tasks.forEach(function(t){ total += taskLeafCount(t); });
+    }
+    if(total<=0) return 0;
+    return Math.min(100, Math.round(rec.done.length / total * 100));
+  }
+
+  /* ---------- DOM ---------- */
+  var el = {
+    taskList: document.getElementById("taskList"),
+    emptyState: document.getElementById("emptyState"),
+    countTag: document.getElementById("countTag"),
+    ringBar: document.getElementById("ringBar"),
+    pctNum: document.getElementById("pctNum"),
+    pctSub: document.getElementById("pctSub"),
+    dateLine: document.getElementById("dateLine"),
+    todayTitle: document.getElementById("todayTitle"),
+    todayTip: document.getElementById("todayTip"),
+    streakNum: document.getElementById("streakNum"),
+    doneTotalNum: document.getElementById("doneTotalNum"),
+    weekChart: document.getElementById("weekChart"),
+    mDays: document.getElementById("mDays"),
+    mRate: document.getElementById("mRate"),
+    monthNote: document.getElementById("monthNote"),
+    addPanel: document.getElementById("addPanel"),
+    taskInput: document.getElementById("taskInput"),
+    toast: document.getElementById("toast")
+  };
+
+  var CIRC = 339.29;
+  var CN_WEEK = ["日","一","二","三","四","五","六"];
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  function renderDate(){
+    var d = new Date();
+    el.dateLine.innerHTML = d.getFullYear()+" 年 "+(d.getMonth()+1)+" 月 "+d.getDate()+" 日 · 星期"+CN_WEEK[d.getDay()];
+  }
+
+  /* 拖拽 SVG 图标 */
+  var DRAG_ICON_SVG = '<svg viewBox="0 0 24 24" class="w-[14px] h-[14px]" fill="currentColor"><circle cx="9" cy="5.5" r="1.4"/><circle cx="15" cy="5.5" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18.5" r="1.4"/><circle cx="15" cy="18.5" r="1.4"/></svg>';
+  var EDIT_ICON_SVG = '<svg viewBox="0 0 24 24" class="w-[14px] h-[14px]" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>';
+  var SUB_DRAG_SVG = '<svg viewBox="0 0 24 24" class="w-[11px] h-[11px]" fill="currentColor"><circle cx="9" cy="5.5" r="1.3"/><circle cx="15" cy="5.5" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18.5" r="1.3"/><circle cx="15" cy="18.5" r="1.3"/></svg>';
+  var SUB_EDIT_SVG = '<svg viewBox="0 0 24 24" class="w-[12px] h-[12px]" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>';
+
+  function renderList(){
+    var ds = todayDoneSet();
+    el.taskList.innerHTML = "";
+
+    if(state.tasks.length === 0){
+      el.emptyState.classList.remove("hidden");
+      el.countTag.textContent = "0 / 0";
+      return;
+    }
+    el.emptyState.classList.add("hidden");
+
+    state.tasks.forEach(function(t){
+      var hasSub = t.subtasks && t.subtasks.length>0;
+      var tDone = taskDoneCount(t, ds);
+      var tTotal = taskLeafCount(t);
+      var isAllDone = tDone===tTotal && tTotal>0;
+      var isPartial = hasSub && tDone>0 && tDone<tTotal;
+      var expanded = !!state.expanded[t.id];
+
+      var li = document.createElement("li");
+      li.className = "task-card rounded-2xl border border-[#F0E7E0] bg-white/70 transition overflow-hidden" + (expanded ? " expanded" : "");
+      li.setAttribute("data-tid", t.id);
+      li.setAttribute("draggable", "true");
+
+      var subCountHtml = hasSub
+        ? ('<span class="sub-count'+(isAllDone?' done':'')+'">'+tDone+'/'+tTotal+'</span>')
+        : '';
+
+      var dragHandle =
+        '<span class="drag-handle" data-dragtask="'+t.id+'" title="拖拽调整顺序" aria-label="拖拽排序">' + DRAG_ICON_SVG + '</span>';
+
+      var expandBtn =
+        '<button class="expand-btn icon-btn w-[26px] h-[26px] shrink-0" data-expand="'+t.id+'" title="展开/折叠子任务" aria-label="展开子任务">' +
+          '<svg viewBox="0 0 24 24" class="chevron w-[14px] h-[14px] shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>' +
+        '</button>';
+
+      var mainCheck =
+        '<label class="flex items-center gap-2.5 flex-1 cursor-pointer select-none min-w-0">' +
+          '<input type="checkbox" class="task-check" data-tid="'+t.id+'"'+(isAllDone?' checked':'')+(isPartial?' data-indeterminate="1"':'')+'>' +
+          '<span class="tick-box">' +
+            '<svg class="check" viewBox="0 0 24 24" class="w-[16px] h-[16px] shrink-0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' +
+            '<svg class="dash" viewBox="0 0 24 24" class="w-[16px] h-[16px] shrink-0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><line x1="6" y1="12" x2="18" y2="12"/></svg>' +
+          '</span>' +
+          '<span class="task-name name-editable text-[16px] md:text-[17px] font-medium leading-snug break-words px-1 py-0.5 -mx-1 -my-0.5" data-edittask="'+t.id+'" title="双击重命名">'+escapeHtml(t.name)+'</span>' +
+        '</label>';
+
+      var editBtn =
+        '<button class="icon-btn w-[30px] h-[30px] shrink-0" data-edittask="'+t.id+'" title="重命名任务" aria-label="重命名任务">' + EDIT_ICON_SVG + '</button>';
+
+      var addSubBtn =
+        '<button class="icon-btn w-[30px] h-[30px] shrink-0" data-addsub="'+t.id+'" title="添加子任务" aria-label="添加子任务">' +
+          '<svg viewBox="0 0 24 24" class="w-[16px] h-[16px] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
+        '</button>';
+
+      var delBtn =
+        '<button class="icon-btn w-[30px] h-[30px] shrink-0" data-del="'+t.id+'" title="删除该任务" aria-label="删除任务">' +
+          '<svg viewBox="0 0 24 24" class="w-[16px] h-[16px] shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>' +
+        '</button>';
+
+      var mainRow =
+        '<div class="task-row relative flex items-center gap-2 px-3 py-3">' +
+          dragHandle + expandBtn + mainCheck + subCountHtml +
+          '<span class="flex-1"></span>' +
+          editBtn + addSubBtn + delBtn +
+        '</div>';
+
+      // 子任务面板
+      var subHtml = '<div class="sub-panel"><div class="sub-panel-inner pl-[52px] pr-3 pb-3 pt-0">';
+      if(hasSub){
+        t.subtasks.forEach(function(s){
+          var sDone = !!ds[subId(t.id,s.id)];
+          subHtml +=
+            '<div class="sub-row relative flex items-center gap-2 rounded-xl px-2 py-2 transition" data-sid="'+s.id+'" data-tid="'+t.id+'" draggable="true">' +
+              '<span class="sub-drag-handle" data-dragsub="'+s.id+'" data-tid="'+t.id+'" title="拖拽调整子任务顺序" aria-label="拖拽排序子任务">'+SUB_DRAG_SVG+'</span>' +
+              '<label class="flex items-center gap-2 flex-1 cursor-pointer select-none min-w-0">' +
+                '<input type="checkbox" class="sub-check" data-sid="'+s.id+'" data-tid="'+t.id+'"'+(sDone?' checked':'')+'>' +
+                '<span class="sub-tick">' +
+                  '<svg viewBox="0 0 24 24" class="w-[12px] h-[12px] shrink-0" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' +
+                '</span>' +
+                '<span class="sub-name sub-name-editable text-[14px] md:text-[15px] leading-snug break-words px-1 py-0.5 -mx-1 -my-0.5" data-editsub="'+s.id+'" data-tid="'+t.id+'" title="双击重命名">'+escapeHtml(s.name)+'</span>' +
+              '</label>' +
+              '<button class="icon-btn w-[24px] h-[24px] shrink-0" data-editsub="'+s.id+'" data-tid="'+t.id+'" title="重命名子任务" aria-label="重命名子任务">'+SUB_EDIT_SVG+'</button>' +
+              '<button class="icon-btn w-[26px] h-[26px] shrink-0" data-delsub="'+s.id+'" data-tid="'+t.id+'" title="删除子任务" aria-label="删除子任务">' +
+                '<svg viewBox="0 0 24 24" class="w-[13px] h-[13px] shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>' +
+              '</button>' +
+            '</div>';
+        });
+      }
+      subHtml +=
+        '<div class="flex items-center gap-2 px-2 pt-1.5">' +
+          '<button class="add-sub-trigger icon-btn w-[26px] h-[26px] shrink-0 rounded-full border-2 border-dashed border-[#E5DBD3] text-[#B6ADA6] hover:text-[rgb(var(--mint-rgb))] hover:border-[rgb(var(--mint-rgb))] hover:bg-transparent" data-addsub="'+t.id+'" title="添加子任务">' +
+            '<svg viewBox="0 0 24 24" class="w-[13px] h-[13px] shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
+          '</button>' +
+          '<span class="add-sub-hint text-[12px] text-[#A9A29C]">添加子任务，把这件事拆成小步</span>' +
+        '</div>';
+      subHtml += '</div></div>';
+
+      li.innerHTML = mainRow + subHtml;
+      el.taskList.appendChild(li);
+
+      if(isPartial){
+        var cb = li.querySelector('input.task-check');
+        if(cb) cb.indeterminate = true;
+      }
+    });
+
+    var c = todayCounts();
+    el.countTag.textContent = c.done + " / " + c.total;
+  }
+
+  function renderProgress(){
+    var c = todayCounts();
+    var pct = c.total===0 ? 0 : Math.round(c.done / c.total * 100);
+    el.ringBar.setAttribute("stroke-dashoffset", String(CIRC * (1 - pct/100)));
+    el.pctNum.innerHTML = pct + '<span class="text-[16px] font-semibold align-super">%</span>';
+    el.pctSub.textContent = c.total===0 ? "今日进度" : (c.done + " / " + c.total + " 项");
+
+    if(c.total===0){
+      el.todayTitle.textContent = "还没有任务，先加几件必做的事";
+      el.todayTip.textContent = "点「添加任务」，把今天要做的事写进去。";
+    }else if(pct===100){
+      el.todayTitle.textContent = "今日清单已全部完成 🎉";
+      el.todayTip.textContent = "子任务都勾完啦，保持这个节奏，明天继续打卡。";
+    }else if(pct>=50){
+      el.todayTitle.textContent = "已经过半，再坚持一下";
+      el.todayTip.textContent = "还剩 " + (c.total-c.done) + " 项（含子任务），一鼓作气做完它。";
+    }else{
+      el.todayTitle.textContent = "今天，先把这几件小事做完";
+      el.todayTip.textContent = "拖左侧 ≡ 可调整顺序，双击任务名可重命名。点 ⌄ 展开子任务。";
+    }
+  }
+
+  function renderStats(){
+    var totalChecks = 0;
+    Object.keys(state.log).forEach(function(k){
+      var r = state.log[k];
+      if(r && Array.isArray(r.done)) totalChecks += r.done.length;
+    });
+    el.doneTotalNum.textContent = totalChecks;
+
+    var c = todayCounts();
+    var todayFull = c.total>0 && c.done>=c.total;
+    var streak = 0;
+    var cur = new Date();
+    var idx = 0;
+    while(idx < 400){
+      var d = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() - idx);
+      var k = ymd(d);
+      var full = false;
+      if(idx===0){
+        full = todayFull;
+      }else{
+        full = dayRate(d) >= 100;
+      }
+      if(full){ streak++; }
+      else if(idx===0){
+        // 今天未达标，继续看昨天
+      }else{
+        break;
+      }
+      idx++;
+      if(idx>366) break;
+    }
+    el.streakNum.textContent = streak;
+  }
+
+  function renderWeek(){
+    el.weekChart.innerHTML = "";
+    var today = new Date();
+    for(var i=6;i>=0;i--){
+      var d = new Date(today.getFullYear(), today.getMonth(), today.getDate()-i);
+      var rate;
+      if(i===0){
+        var c = todayCounts();
+        rate = c.total===0 ? 0 : Math.min(100, Math.round(c.done/c.total*100));
+      }else{
+        rate = dayRate(d);
+      }
+      var isToday = i===0;
+      var wrap = document.createElement("div");
+      wrap.className = "flex-1 flex flex-col items-center justify-end h-full gap-2";
+      var pctTxt = document.createElement("div");
+      pctTxt.className = "mono text-[11px] " + (rate===100 ? "text-[rgb(var(--mint-rgb))] font-bold" : "text-[var(--ink-soft)]");
+      pctTxt.textContent = rate + "%";
+      var barWrap = document.createElement("div");
+      barWrap.className = "w-full flex items-end justify-center";
+      barWrap.style.height = "96px";
+      var bar = document.createElement("div");
+      bar.className = "bar w-[72%] max-w-[26px] rounded-t-lg rounded-b-md";
+      var h = Math.max(rate, 4);
+      bar.style.height = h + "%";
+      bar.style.minHeight = "5px";
+      bar.style.background = rate===100
+        ? "linear-gradient(180deg,#3FD0AE,#22BA9B)"
+        : (isToday ? "linear-gradient(180deg,#FF8A7E,#FF6B5E)" : "linear-gradient(180deg,#FFD9CF,#FFC3B4)");
+      bar.style.boxShadow = rate===100 ? "0 6px 14px -8px rgba(34,186,155,.9)" : "none";
+      var lab = document.createElement("div");
+      lab.className = "text-[12px] " + (isToday ? "font-bold text-[rgb(var(--brand-rgb))]" : "text-[var(--ink-soft)]");
+      lab.textContent = isToday ? "今天" : ("周"+CN_WEEK[d.getDay()]);
+      barWrap.appendChild(bar);
+      wrap.appendChild(pctTxt);
+      wrap.appendChild(barWrap);
+      wrap.appendChild(lab);
+      el.weekChart.appendChild(wrap);
+    }
+  }
+
+  function renderMonth(){
+    var now = new Date();
+    var y = now.getFullYear(), m = now.getMonth();
+    var days = new Date(y, m+1, 0).getDate();
+    var passDays = 0, rateSum = 0, counted = 0;
+    var cToday = todayCounts();
+    for(var d=1; d<=days; d++){
+      var dt = new Date(y, m, d);
+      if(dt > now) break;
+      var isToday = (d===now.getDate());
+      var r = isToday
+        ? (cToday.total===0 ? 0 : Math.min(100, Math.round(cToday.done/cToday.total*100)))
+        : dayRate(dt);
+      var rec = state.log[ymd(dt)];
+      var has = isToday ? cToday.done>0 : (rec && Array.isArray(rec.done) && rec.done.length>0);
+      if(has){ counted++; rateSum += r; }
+      if(r>=100){
+        if(isToday ? cToday.total>0 : true) passDays++;
+      }
+    }
+    var avg = counted ? Math.round(rateSum/counted) : 0;
+    el.mDays.textContent = passDays;
+    el.mRate.textContent = avg + "%";
+    if(passDays >= 15){
+      el.monthNote.textContent = "这个月你达标了 " + passDays + " 天，习惯正在长成。";
+    }else if(passDays >= 5){
+      el.monthNote.textContent = "已经有 " + passDays + " 天达标，比上周更稳了。";
+    }else if(counted > 0){
+      el.monthNote.textContent = "本月已开始打卡，先定个小目标：本周全勤。";
+    }else{
+      el.monthNote.textContent = "坚持的关键不是完美，而是每天都来打个勾。";
+    }
+  }
+
+  function renderAll(){
+    renderDate();
+    renderList();
+    renderProgress();
+    renderStats();
+    renderWeek();
+    renderMonth();
+  }
+
+  /* ---------- 交互 ---------- */
+  var toastTimer = null;
+  function showToast(){
+    el.toast.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.toast.classList.add("hidden"); }, 2600);
+  }
+
+  // 勾选主任务 / 子任务
+  el.taskList.addEventListener("change", function(e){
+    var cb = e.target;
+    if(!cb || !cb.classList) return;
+
+    if(cb.classList.contains("task-check")){
+      var tid = cb.getAttribute("data-tid");
+      var t = state.tasks.find(function(x){return x.id===tid;});
+      if(!t) return;
+      var rec = getToday();
+      var set = {};
+      rec.done.forEach(function(id){ set[id]=true; });
+
+      if(t.subtasks && t.subtasks.length>0){
+        var doneCnt = taskDoneCount(t, set);
+        var allDone = doneCnt === t.subtasks.length;
+        if(allDone){
+          t.subtasks.forEach(function(s){ delete set[subId(t.id,s.id)]; });
+          delete set[t.id];
+        }else{
+          t.subtasks.forEach(function(s){ set[subId(t.id,s.id)] = true; });
+        }
+      }else{
+        if(set[tid]) delete set[tid]; else set[tid] = true;
+      }
+
+      rec.done = Object.keys(set);
+      rec.totalLeaf = todayCounts().total;
+      save();
+      afterCheck();
+    }
+    else if(cb.classList.contains("sub-check")){
+      var tid2 = cb.getAttribute("data-tid");
+      var sid = cb.getAttribute("data-sid");
+      var t2 = state.tasks.find(function(x){return x.id===tid2;});
+      if(!t2) return;
+      var rec2 = getToday();
+      var set2 = {};
+      rec2.done.forEach(function(id){ set2[id]=true; });
+      var key = subId(tid2, sid);
+      if(cb.checked) set2[key] = true; else delete set2[key];
+      delete set2[tid2];
+      rec2.done = Object.keys(set2);
+      rec2.totalLeaf = todayCounts().total;
+      save();
+      afterCheck();
+    }
+  });
+
+  function afterCheck(){
+    var c = todayCounts();
+    var wasFull = c.total>0 && c.done>=c.total;
+    renderList();
+    renderProgress();
+    renderStats();
+    renderWeek();
+    renderMonth();
+    if(wasFull) showToast();
+  }
+
+  /* ---------- 重命名：主任务 ---------- */
+  function startRenameTask(tid, targetEl){
+    var t = state.tasks.find(function(x){return x.id===tid;});
+    if(!t) return;
+    var card = targetEl ? targetEl.closest(".task-card") : el.taskList.querySelector('[data-tid="'+tid+'"]');
+    if(!card) return;
+    var nameEl = card.querySelector(".task-name[data-edittask]");
+    if(!nameEl || nameEl.querySelector("input")) return; // 已经在编辑
+
+    var current = t.name;
+    var input = document.createElement("input");
+    input.type = "text";
+    input.maxLength = 40;
+    input.value = current;
+    input.className = "edit-input";
+    nameEl.textContent = "";
+    nameEl.appendChild(input);
+    setTimeout(function(){ input.focus(); input.select(); }, 10);
+
+    function commit(){
+      var v = (input.value||"").trim();
+      if(v){ t.name = v; save(); }
+      renderList();
+      renderProgress();
+      if(!v){ return; }
+      // 重命名不影响统计（按id匹配）
+    }
+    function cancel(){
+      renderList();
+    }
+    input.addEventListener("keydown", function(ev){
+      if(ev.key==="Enter"){ ev.preventDefault(); commit(); }
+      else if(ev.key==="Escape"){ ev.preventDefault(); cancel(); }
+    });
+    input.addEventListener("blur", commit);
+    // 阻止拖拽和点击冒泡
+    input.addEventListener("click", function(ev){ ev.stopPropagation(); });
+    input.addEventListener("mousedown", function(ev){ ev.stopPropagation(); });
+  }
+
+  /* ---------- 重命名：子任务 ---------- */
+  function startRenameSub(tid, sid, targetEl){
+    var t = state.tasks.find(function(x){return x.id===tid;});
+    if(!t) return;
+    var s = (t.subtasks||[]).find(function(x){return x.id===sid;});
+    if(!s) return;
+    var card = targetEl ? targetEl.closest(".task-card") : el.taskList.querySelector('[data-tid="'+tid+'"]');
+    if(!card) return;
+    var nameEl = card.querySelector('.sub-name[data-editsub="'+sid+'"][data-tid="'+tid+'"]');
+    if(!nameEl || nameEl.querySelector("input")) return;
+
+    var current = s.name;
+    var input = document.createElement("input");
+    input.type = "text";
+    input.maxLength = 30;
+    input.value = current;
+    input.className = "sub-edit-input";
+    nameEl.textContent = "";
+    nameEl.appendChild(input);
+    setTimeout(function(){ input.focus(); input.select(); }, 10);
+
+    function commit(){
+      var v = (input.value||"").trim();
+      if(v){ s.name = v; save(); }
+      renderList();
+    }
+    function cancel(){
+      renderList();
+    }
+    input.addEventListener("keydown", function(ev){
+      if(ev.key==="Enter"){ ev.preventDefault(); commit(); }
+      else if(ev.key==="Escape"){ ev.preventDefault(); cancel(); }
+    });
+    input.addEventListener("blur", commit);
+    input.addEventListener("click", function(ev){ ev.stopPropagation(); });
+    input.addEventListener("mousedown", function(ev){ ev.stopPropagation(); });
+  }
+
+  /* ---------- 主任务拖拽排序 ---------- */
+  var dragState = { type:null, tid:null, sid:null, draggingEl:null };
+
+  function clearDragStyles(){
+    el.taskList.querySelectorAll(".task-card.drag-over-top,.task-card.drag-over-bottom,.task-card.dragging")
+      .forEach(function(el){ el.classList.remove("drag-over-top","drag-over-bottom","dragging"); });
+    el.taskList.querySelectorAll(".sub-row.drag-over-top,.sub-row.drag-over-bottom,.sub-row.dragging-sub")
+      .forEach(function(el){ el.classList.remove("drag-over-top","drag-over-bottom","dragging-sub"); });
+  }
+
+  function getCardY(rect, y){
+    // 返回卡片的上半/下半判断
+    return y < rect.top + rect.height/2 ? "top" : "bottom";
+  }
+
+  el.taskList.addEventListener("dragstart", function(e){
+    var tgt = e.target;
+    if(!tgt || !tgt.classList) return;
+
+    // 主任务卡片
+    if(tgt.classList.contains("task-card")){
+      var tid = tgt.getAttribute("data-tid");
+      if(!tid) return;
+      dragState.type = "task"; dragState.tid = tid; dragState.sid = null; dragState.draggingEl = tgt;
+      tgt.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", tid);
+      return;
+    }
+    // 子任务行
+    if(tgt.classList.contains("sub-row")){
+      var stid = tgt.getAttribute("data-tid");
+      var ssid = tgt.getAttribute("data-sid");
+      if(!stid || !ssid) return;
+      dragState.type = "sub"; dragState.tid = stid; dragState.sid = ssid; dragState.draggingEl = tgt;
+      tgt.classList.add("dragging-sub");
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", stid+":"+ssid);
+      return;
+    }
+    // 从拖拽把手开始拖也可
+    e.preventDefault();
+  });
+
+  el.taskList.addEventListener("dragend", function(e){
+    clearDragStyles();
+    dragState = { type:null, tid:null, sid:null, draggingEl:null };
+  });
+
+  el.taskList.addEventListener("dragover", function(e){
+    if(!dragState.type) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+
+    if(dragState.type === "task"){
+      // 找到鼠标下的 task-card
+      var cards = Array.prototype.slice.call(el.taskList.querySelectorAll(".task-card"));
+      cards.forEach(function(c){ c.classList.remove("drag-over-top","drag-over-bottom"); });
+      var overCard = null;
+      for(var i=0;i<cards.length;i++){
+        var r = cards[i].getBoundingClientRect();
+        if(e.clientY >= r.top && e.clientY <= r.bottom){ overCard = cards[i]; break; }
+      }
+      if(overCard && overCard !== dragState.draggingEl){
+        var pos = getCardY(overCard.getBoundingClientRect(), e.clientY);
+        overCard.classList.add(pos==="top" ? "drag-over-top" : "drag-over-bottom");
+      }
+    } else if(dragState.type === "sub"){
+      // 在同一个父任务的子任务行上拖拽
+      var parentCard = el.taskList.querySelector('.task-card[data-tid="'+dragState.tid+'"]');
+      if(!parentCard) return;
+      var subRows = Array.prototype.slice.call(parentCard.querySelectorAll(".sub-row[data-sid]"));
+      subRows.forEach(function(r){ r.classList.remove("drag-over-top","drag-over-bottom"); });
+      var overRow = null;
+      for(var j=0;j<subRows.length;j++){
+        var rr = subRows[j].getBoundingClientRect();
+        if(e.clientY >= rr.top && e.clientY <= rr.bottom){ overRow = subRows[j]; break; }
+      }
+      if(overRow && overRow !== dragState.draggingEl){
+        var pos2 = getCardY(overRow.getBoundingClientRect(), e.clientY);
+        overRow.classList.add(pos2==="top" ? "drag-over-top" : "drag-over-bottom");
+      }
+    }
+  });
+
+  el.taskList.addEventListener("drop", function(e){
+    if(!dragState.type) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    if(dragState.type === "task"){
+      var cards = Array.prototype.slice.call(el.taskList.querySelectorAll(".task-card"));
+      var overCard = null, insertPos = "bottom";
+      for(var i=0;i<cards.length;i++){
+        var r = cards[i].getBoundingClientRect();
+        if(e.clientY >= r.top && e.clientY <= r.bottom){
+          overCard = cards[i];
+          insertPos = getCardY(r, e.clientY);
+          break;
+        }
+      }
+      if(overCard && overCard !== dragState.draggingEl){
+        var overTid = overCard.getAttribute("data-tid");
+        var fromIdx = state.tasks.findIndex(function(x){return x.id===dragState.tid;});
+        var toIdx = state.tasks.findIndex(function(x){return x.id===overTid;});
+        if(fromIdx>=0 && toIdx>=0){
+          var [moved] = state.tasks.splice(fromIdx,1);
+          var newToIdx = state.tasks.findIndex(function(x){return x.id===overTid;});
+          var insertAt = insertPos==="top" ? newToIdx : newToIdx+1;
+          state.tasks.splice(insertAt, 0, moved);
+          save();
+        }
+      }
+    } else if(dragState.type === "sub"){
+      var task = state.tasks.find(function(x){return x.id===dragState.tid;});
+      if(!task || !Array.isArray(task.subtasks)){ clearDragStyles(); return; }
+      var parentCard = el.taskList.querySelector('.task-card[data-tid="'+dragState.tid+'"]');
+      var subRows = Array.prototype.slice.call(parentCard.querySelectorAll(".sub-row[data-sid]"));
+      var overRow = null, insertPos2 = "bottom";
+      for(var j=0;j<subRows.length;j++){
+        var rr = subRows[j].getBoundingClientRect();
+        if(e.clientY >= rr.top && e.clientY <= rr.bottom){
+          overRow = subRows[j];
+          insertPos2 = getCardY(rr, e.clientY);
+          break;
+        }
+      }
+      if(overRow && overRow !== dragState.draggingEl){
+        var overSid = overRow.getAttribute("data-sid");
+        var fIdx = task.subtasks.findIndex(function(s){return s.id===dragState.sid;});
+        var tIdx = task.subtasks.findIndex(function(s){return s.id===overSid;});
+        if(fIdx>=0 && tIdx>=0){
+          var [movedSub] = task.subtasks.splice(fIdx,1);
+          var newTIdx = task.subtasks.findIndex(function(s){return s.id===overSid;});
+          var insAt = insertPos2==="top" ? newTIdx : newTIdx+1;
+          task.subtasks.splice(insAt, 0, movedSub);
+          save();
+        }
+      }
+    }
+
+    clearDragStyles();
+    dragState = { type:null, tid:null, sid:null, draggingEl:null };
+    renderList();
+    renderProgress();
+  });
+
+  /* ---------- 点击事件委托：删除、展开、添加子任务、编辑、双击重命名 ---------- */
+  el.taskList.addEventListener("click", function(e){
+    var tgt = e.target;
+
+    // 删除主任务
+    var delBtn = tgt.closest ? tgt.closest("[data-del]") : null;
+    if(delBtn && !delBtn.classList.contains("task-name") && !delBtn.classList.contains("sub-name")){
+      e.preventDefault();
+      var id = delBtn.getAttribute("data-del");
+      var t = state.tasks.find(function(x){return x.id===id;});
+      if(!t) return;
+      // 若当前处于编辑状态，不触发删除
+      if(delBtn.querySelector("input")) return;
+      var label = t.name + (t.subtasks && t.subtasks.length ? "（含 "+t.subtasks.length+" 个子任务）" : "");
+      var ok = window.confirm('确定删除任务「'+label+'」吗？');
+      if(!ok) return;
+      state.tasks = state.tasks.filter(function(x){return x.id!==id;});
+      delete state.expanded[id];
+      var dropIds = {};
+      dropIds[id] = true;
+      (t.subtasks||[]).forEach(function(s){ dropIds[subId(id,s.id)]=true; });
+      Object.keys(state.log).forEach(function(k){
+        var r = state.log[k];
+        if(r && Array.isArray(r.done)){ r.done = r.done.filter(function(x){return !dropIds[x];}); }
+      });
+      save();
+      renderAll();
+      return;
+    }
+
+    // 删除子任务
+    var delSubBtn = tgt.closest ? tgt.closest("[data-delsub]") : null;
+    if(delSubBtn){
+      e.preventDefault();
+      var tid = delSubBtn.getAttribute("data-tid");
+      var sid = delSubBtn.getAttribute("data-delsub");
+      var task = state.tasks.find(function(x){return x.id===tid;});
+      if(!task) return;
+      var sub = (task.subtasks||[]).find(function(s){return s.id===sid;});
+      if(!sub) return;
+      task.subtasks = task.subtasks.filter(function(s){return s.id!==sid;});
+      Object.keys(state.log).forEach(function(k){
+        var r = state.log[k];
+        if(r && Array.isArray(r.done)){ r.done = r.done.filter(function(x){return x!==subId(tid,sid);}); }
+      });
+      save();
+      renderList();
+      renderProgress();
+      renderStats();
+      renderWeek();
+      renderMonth();
+      return;
+    }
+
+    // 展开/折叠
+    var expBtn = tgt.closest ? tgt.closest("[data-expand]") : null;
+    if(expBtn){
+      e.preventDefault();
+      var tid2 = expBtn.getAttribute("data-expand");
+      state.expanded[tid2] = !state.expanded[tid2];
+      save();
+      var card = expBtn.closest(".task-card");
+      if(card) card.classList.toggle("expanded", !!state.expanded[tid2]);
+      return;
+    }
+
+    // 编辑主任务按钮
+    var editTgt = tgt.closest ? tgt.closest("[data-edittask]") : null;
+    if(editTgt && (editTgt.tagName==="BUTTON" || e.detail===0)){
+      // 按钮点击
+      if(editTgt.tagName==="BUTTON"){
+        e.preventDefault();
+        var etid = editTgt.getAttribute("data-edittask");
+        startRenameTask(etid, editTgt);
+        return;
+      }
+    }
+
+    // 编辑子任务按钮
+    var editSubTgt = tgt.closest ? tgt.closest("[data-editsub]") : null;
+    if(editSubTgt && editSubTgt.tagName==="BUTTON"){
+      e.preventDefault();
+      var estid = editSubTgt.getAttribute("data-tid");
+      var esid = editSubTgt.getAttribute("data-editsub");
+      startRenameSub(estid, esid, editSubTgt);
+      return;
+    }
+
+    // 添加子任务
+    var addSubBtn = tgt.closest ? tgt.closest("[data-addsub]") : null;
+    if(addSubBtn){
+      e.preventDefault();
+      var tid3 = addSubBtn.getAttribute("data-addsub");
+      var card3 = addSubBtn.closest(".task-card");
+      state.expanded[tid3] = true;
+      if(card3) card3.classList.add("expanded");
+      save();
+      var panel = card3 ? card3.querySelector(".sub-panel-inner") : null;
+      if(!panel) return;
+      if(panel.querySelector(".add-sub-row")) return;
+      var row = document.createElement("div");
+      row.className = "add-sub-row flex items-center gap-2 px-2 pt-2";
+      row.innerHTML =
+        '<input type="text" maxlength="30" placeholder="写一个子任务，例如：列大纲…" class="add-sub-input flex-1 rounded-xl border border-[#E5DBD3] bg-white px-3 py-2 text-[14px] outline-none focus:border-[rgb(var(--mint-rgb))] focus:ring-3 focus:ring-[rgba(34,186,155,.14)] transition">' +
+        '<button class="sub-confirm rounded-xl px-3 py-2 text-[13px] font-bold text-white bg-[rgb(var(--mint-rgb))] hover:brightness-105 active:scale-[.97] transition whitespace-nowrap">添加</button>' +
+        '<button class="sub-cancel icon-btn w-[30px] h-[30px] text-[#A9A29C] hover:text-[rgb(var(--brand-rgb))]" title="取消">' +
+          '<svg viewBox="0 0 24 24" class="w-[15px] h-[15px]" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>' +
+        '</button>';
+      var hint = panel.querySelector(".add-sub-hint");
+      var hintWrap = hint ? hint.parentElement : null;
+      if(hintWrap){
+        panel.insertBefore(row, hintWrap);
+        hintWrap.style.display = "none";
+      }else{
+        panel.appendChild(row);
+      }
+      var input = row.querySelector(".add-sub-input");
+      setTimeout(function(){ input.focus(); }, 30);
+
+      var confirm = row.querySelector(".sub-confirm");
+      var cancel = row.querySelector(".sub-cancel");
+      function commitSub(){
+        var v = (input.value||"").trim();
+        if(!v){ return; }
+        var task3 = state.tasks.find(function(x){return x.id===tid3;});
+        if(!task3){ return; }
+        if(!Array.isArray(task3.subtasks)) task3.subtasks=[];
+        var nsid = "s" + Date.now() + Math.floor(Math.random()*1000);
+        task3.subtasks.push({id:nsid, name:v});
+        save();
+        renderList();
+        renderProgress();
+        renderStats();
+        renderWeek();
+        renderMonth();
+      }
+      confirm.addEventListener("click", commitSub);
+      cancel.addEventListener("click", function(){
+        row.remove();
+        if(hintWrap) hintWrap.style.display = "";
+      });
+      input.addEventListener("keydown", function(ev){
+        if(ev.key==="Enter"){ ev.preventDefault(); commitSub(); }
+        else if(ev.key==="Escape"){ row.remove(); if(hintWrap) hintWrap.style.display=""; }
+      });
+    }
+  });
+
+  // 双击重命名
+  el.taskList.addEventListener("dblclick", function(e){
+    var tgt = e.target;
+    // 主任务名双击
+    var taskName = tgt.closest ? tgt.closest(".task-name[data-edittask]") : null;
+    if(taskName){
+      e.preventDefault();
+      var tid = taskName.getAttribute("data-edittask");
+      startRenameTask(tid, taskName);
+      return;
+    }
+    // 子任务名双击
+    var subName = tgt.closest ? tgt.closest(".sub-name[data-editsub]") : null;
+    if(subName){
+      e.preventDefault();
+      var stid = subName.getAttribute("data-tid");
+      var ssid = subName.getAttribute("data-editsub");
+      startRenameSub(stid, ssid, subName);
+      return;
+    }
+  });
+
+  function addTask(){
+    var v = (el.taskInput.value||"").trim();
+    if(!v) { el.taskInput.focus(); return; }
+    var id = "u" + Date.now() + Math.floor(Math.random()*1000);
+    state.tasks.push({id:id, name:v, subtasks:[]});
+    var rec = getToday();
+    rec.totalLeaf = todayCounts().total;
+    save();
+    el.taskInput.value = "";
+    renderList();
+    renderProgress();
+    renderStats();
+    renderWeek();
+    renderMonth();
+    el.taskInput.focus();
+  }
+
+  document.getElementById("confirmAdd").addEventListener("click", addTask);
+  el.taskInput.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); addTask(); } });
+
+  var addPanel = el.addPanel;
+  function openAddPanel(){
+    addPanel.classList.remove("hidden");
+    addPanel.classList.add("rise");
+    el.taskInput.focus();
+  }
+  document.getElementById("addTopBtn").addEventListener("click", function(){
+    if(addPanel.classList.contains("hidden")){ openAddPanel(); }
+    else { el.taskInput.focus(); }
+  });
+
+  document.getElementById("clearBtn").addEventListener("click", function(){
+    var rec = getToday();
+    if(rec.done.length === 0) return;
+    var ok = window.confirm("确定清空今天的所有勾选吗？（任务与子任务清单会保留）");
+    if(!ok) return;
+    rec.done = [];
+    save();
+    renderList();
+    renderProgress();
+    renderStats();
+    renderWeek();
+    renderMonth();
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", function(){
+    var ok = window.confirm("恢复为默认清单？当前自定义任务与子任务会被替换，历史打卡记录保留。");
+    if(!ok) return;
+    state.tasks = deepCopy(DEFAULT_TASKS);
+    state.expanded = {};
+    var rec = getToday();
+    var validIds = {};
+    state.tasks.forEach(function(t){
+      validIds[t.id]=true;
+      (t.subtasks||[]).forEach(function(s){ validIds[subId(t.id,s.id)]=true; });
+    });
+    rec.done = rec.done.filter(function(id){ return validIds[id]; });
+    rec.totalLeaf = todayCounts().total;
+    save();
+    renderAll();
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
