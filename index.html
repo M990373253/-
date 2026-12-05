@@ -13,10 +13,12 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
 <style>
   *{box-sizing:border-box} body{font-family:system-ui,sans-serif;margin:0;padding:10px;background:#f5f6f8;font-size:14px;padding-bottom:env(safe-area-inset-bottom)}
-  h2{margin:0 0 8px;font-size:20px} .card{background:#fff;border-radius:10px;padding:10px;margin-bottom:10px;box-shadow:0 1px 4px #0001}
-  input,select,button{font-size:15px;padding:8px;border:1px solid #ccc;border-radius:6px;margin:3px 0}
-  input,select{width:100%} button{background:#2563eb;color:#fff;border:none;cursor:pointer;width:100%}
-  button.gray{background:#666} button.red{background:#dc2626}
+  h2{margin:0 0 8px;font-size:20px;display:flex;justify-content:space-between;align-items:center}
+  .card{background:#fff;border-radius:10px;padding:10px;margin-bottom:10px;box-shadow:0 1px 4px #0001}
+  input,select,button,textarea{font-size:15px;padding:8px;border:1px solid #ccc;border-radius:6px;margin:3px 0;font-family:inherit}
+  input,select,textarea{width:100%} button{background:#2563eb;color:#fff;border:none;cursor:pointer;width:100%}
+  button.gray{background:#666} button.red{background:#dc2626} button.green{background:#16a34a}
+  button.small{width:auto;padding:4px 8px;font-size:12px;margin:0 2px}
   .row{display:flex;gap:6px;flex-wrap:wrap} .row>*{flex:1;min-width:100px}
   .tablewrap{overflow-x:auto} table{border-collapse:collapse;width:100%;font-size:13px;min-width:1600px}
   th,td{border-bottom:1px solid #eee;padding:6px 8px;text-align:left;white-space:nowrap;vertical-align:top}
@@ -25,14 +27,25 @@
   .price{color:#c2410c;font-weight:600} .hint{color:#888;font-size:12px}
   .lv{font-size:12px;padding:1px 5px;border-radius:4px;background:#e0e7ff}
   .cat{font-size:12px;padding:1px 5px;border-radius:4px;background:#dcfce7}
-  .offline{position:fixed;bottom:0;left:0;right:0;background:#fbbf24;color:#000;text-align:center;padding:4px;font-size:12px;display:none}
+  .offline{position:fixed;bottom:0;left:0;right:0;background:#fbbf24;color:#000;text-align:center;padding:4px;font-size:12px;display:none;z-index:999}
+  
+  /* 弹窗样式 */
+  dialog{border:none;border-radius:12px;padding:0;width:95%;max-width:500px;box-shadow:0 10px 25px #0003;background:#fff}
+  dialog::backdrop{background:rgba(0,0,0,0.5)}
+  .modal-header{display:flex;justify-content:space-between;align-items:center;padding:15px;border-bottom:1px solid #eee;background:#f8fafc;border-radius:12px 12px 0 0}
+  .modal-header h3{margin:0;font-size:18px}
+  .modal-body{padding:15px;max-height:70vh;overflow-y:auto}
+  .modal-footer{padding:15px;border-top:1px solid #eee;display:flex;gap:10px}
 </style>
 </head>
 <body>
-<h2>期刊信息库</h2>
+<h2>
+  期刊信息库
+  <button class="green small" style="font-size:14px;padding:6px 12px" onclick="openForm()">+ 手动录入</button>
+</h2>
 
 <div class="card">
-  <input id="kw" placeholder="关键词：刊名/刊号/收稿方向/主管主办">
+  <input id="kw" placeholder="关键词：刊名/收稿方向/主管主办">
   <div class="row">
     <select id="cat"><option value="">全部类别</option></select>
     <select id="level"><option value="">全部级别</option><option>国家级</option><option>省级</option><option>报纸</option></select>
@@ -50,7 +63,7 @@
 <div class="card tablewrap">
   <table><thead><tr>
     <th>类别</th><th>刊名</th><th>级别</th><th>周期</th><th>收录</th><th>成本价</th><th>版面</th><th>字符</th><th>查重</th>
-    <th>刊期</th><th>收稿方向</th><th>主管主办</th><th>审稿</th><th>查稿</th><th>渠道</th><th>备注</th>
+    <th>刊期</th><th>收稿方向</th><th>主管主办</th><th>审稿</th><th>查稿</th><th>渠道</th><th>备注</th><th>操作</th>
   </tr></thead><tbody id="tbody"></tbody></table>
 </div>
 
@@ -61,18 +74,134 @@
     <button class="red" onclick="clearAll()">清空全部</button>
   </div>
   <input type="file" id="file" accept=".csv,.xlsx,.xls" multiple style="display:none" onchange="importFiles(event)">
-  <div class="hint" id="status">数据存本机浏览器，含内部报价与渠道，请勿分享此页面。定期导出 CSV 备份。</div>
+  <div class="hint">数据存本机浏览器，含内部报价与渠道，请勿分享此页面。建议每周导出 CSV 备份。</div>
 </div>
 
 <div class="offline" id="offlineBar">离线模式 · 数据仍可用</div>
 
+<!-- 手动录入/修改 弹窗 -->
+<dialog id="editDialog">
+  <form method="dialog" onsubmit="event.preventDefault();">
+    <div class="modal-header">
+      <h3 id="dialogTitle">新增期刊</h3>
+      <button type="button" style="width:auto;background:none;color:#888;font-size:20px;padding:0;margin:0" onclick="closeForm()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="row">
+        <div style="flex:1"><label class="hint">类别 *</label><input id="f_cat" required list="catList" placeholder="如：教育"></div>
+        <div style="flex:1"><label class="hint">刊名 *</label><input id="f_name" required placeholder="如：装备维修技术"></div>
+      </div>
+      <div class="row">
+        <div><label class="hint">级别</label><select id="f_level"><option></option><option>国家级</option><option>省级</option><option>报纸</option></select></div>
+        <div><label class="hint">周期</label><select id="f_cycle"><option></option><option>周刊</option><option>旬刊</option><option>半月刊</option><option>月刊</option><option>双月刊</option><option>季刊</option></select></div>
+      </div>
+      <div class="row">
+        <div><label class="hint">收录网站</label><input id="f_db" placeholder="如：知网、万方"></div>
+        <div><label class="hint">成本价</label><input id="f_price" type="number" placeholder="如：1000"></div>
+      </div>
+      <div class="row">
+        <div><label class="hint">版面</label><input id="f_page" placeholder="如：2"></div>
+        <div><label class="hint">字符</label><input id="f_words" placeholder="如：4000"></div>
+        <div><label class="hint">查重</label><input id="f_rate" placeholder="如：20"></div>
+      </div>
+      <div class="row">
+        <div><label class="hint">刊期</label><input id="f_issue" placeholder="如：21年8月"></div>
+        <div><label class="hint">渠道</label><input id="f_channel" placeholder="如：黄自敏"></div>
+      </div>
+      <div><label class="hint">主管主办单位</label><input id="f_host" placeholder="如：中国机械工业联合会"></div>
+      <div><label class="hint">收稿方向</label><textarea id="f_dir" rows="2" placeholder="如：机械、电气、自动化"></textarea></div>
+      <div class="row">
+        <div><label class="hint">审稿</label><input id="f_review" placeholder="如：3-5天"></div>
+        <div><label class="hint">查稿</label><input id="f_check" placeholder="如：可以/不可以"></div>
+      </div>
+      <div><label class="hint">备注</label><textarea id="f_note" rows="2" placeholder="其他特殊要求"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="gray" onclick="closeForm()">取消</button>
+      <button type="button" class="green" onclick="saveItem()">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<datalist id="catList"></datalist>
+
 <script>
 const FIELDS=["类别","刊名","级别","周期","收录","成本价","版面","字符","查重","刊期","收稿方向","主管主办","审稿","查稿","渠道","备注"];
 let data = JSON.parse(localStorage.getItem("journals_v2") || "[]");
+let editIndex = -1; // -1表示新增，>=0表示修改对应的索引
 
 function s(v){ return String(v==null?"":v).replace(/<br\s*\/?>/gi," ").trim(); }
 function cleanName(v){ return s(v).replace(/[《》]/g,"").trim(); }
 function persist(){ try{ localStorage.setItem("journals_v2", JSON.stringify(data)); }catch(e){ alert("存储空间不足，请先导出再清空"); } }
+
+// 弹窗相关
+function openForm(index = -1) {
+  editIndex = index;
+  document.getElementById("dialogTitle").textContent = index === -1 ? "新增期刊" : "修改期刊";
+  
+  if (index === -1) {
+    // 清空表单
+    ["cat","name","level","cycle","db","price","page","words","rate","issue","channel","host","dir","review","check","note"].forEach(k => {
+      document.getElementById("f_"+k).value = "";
+    });
+  } else {
+    // 回显数据
+    const r = data[index];
+    const map = {cat:"类别",name:"刊名",level:"级别",cycle:"周期",db:"收录",price:"成本价",page:"版面",words:"字符",rate:"查重",issue:"刊期",channel:"渠道",host:"主管主办",dir:"收稿方向",review:"审稿",check:"查稿",note:"备注"};
+    for(let key in map) {
+      document.getElementById("f_"+key).value = r[map[key]] || "";
+    }
+  }
+  document.getElementById("editDialog").showModal();
+}
+
+function closeForm() {
+  document.getElementById("editDialog").close();
+}
+
+function saveItem() {
+  const name = document.getElementById("f_name").value.trim();
+  const cat = document.getElementById("f_cat").value.trim();
+  if(!name || !cat) { alert("类别和刊名为必填项！"); return; }
+
+  const obj = {
+    "类别": cat,
+    "刊名": cleanName(name),
+    "级别": document.getElementById("f_level").value.trim(),
+    "周期": document.getElementById("f_cycle").value.trim(),
+    "收录": document.getElementById("f_db").value.trim(),
+    "成本价": document.getElementById("f_price").value.trim(),
+    "版面": document.getElementById("f_page").value.trim(),
+    "字符": document.getElementById("f_words").value.trim(),
+    "查重": document.getElementById("f_rate").value.trim(),
+    "刊期": document.getElementById("f_issue").value.trim(),
+    "渠道": document.getElementById("f_channel").value.trim(),
+    "主管主办": document.getElementById("f_host").value.trim(),
+    "收稿方向": document.getElementById("f_dir").value.trim(),
+    "审稿": document.getElementById("f_review").value.trim(),
+    "查稿": document.getElementById("f_check").value.trim(),
+    "备注": document.getElementById("f_note").value.trim()
+  };
+
+  if (editIndex === -1) {
+    data.unshift(obj); // 新增的放最前面
+  } else {
+    data[editIndex] = obj; // 覆盖
+  }
+  
+  persist();
+  refreshOptions();
+  render();
+  closeForm();
+}
+
+function deleteItem(index) {
+  if(!confirm(`确定删除《${data[index]["刊名"]}》吗？`)) return;
+  data.splice(index, 1);
+  persist();
+  refreshOptions();
+  render();
+}
 
 async function importFiles(e){
   const files = [...e.target.files]; if(!files.length) return;
@@ -110,6 +239,12 @@ function refreshOptions(){
   const chs=new Set();
   data.forEach(r=>String(r["渠道"]||"").split("/").forEach(c=>c&&chs.add(c)));
   fill("cat",cats,"全部类别"); fill("ch",[...chs].sort(),"全部渠道");
+  
+  // 更新 datalist 供表单自动补全
+  const dl = document.getElementById("catList");
+  dl.innerHTML = "";
+  cats.forEach(c => { const opt = document.createElement("option"); opt.value = c; dl.appendChild(opt); });
+
   function fill(id,arr,ph){
     const el=document.getElementById(id); const cur=el.value;
     el.innerHTML=`<option value="">${ph}</option>`;
@@ -130,7 +265,9 @@ function render(){
   const ch=document.getElementById("ch").value;
   const tb=document.getElementById("tbody"); tb.innerHTML="";
   let n=0;
-  data.forEach(r=>{
+  
+  data.forEach((r, index)=>{
+    // 注意：此处 index 是原始数据的索引，用于编辑和删除
     if(kw && !["刊名","收稿方向","主管主办","刊期","备注"].some(k=>(r[k]||"").includes(kw))) return;
     if(cat && r["类别"]!==cat) return;
     if(lv && r["级别"]!==lv) return;
@@ -139,6 +276,7 @@ function render(){
     if(!isNaN(pmin) && Number(r["成本价"]||0)<pmin) return;
     if(!isNaN(pmax) && Number(r["成本价"]||0)>pmax) return;
     if(ch && !(r["渠道"]||"").includes(ch)) return;
+    
     n++;
     const tr=document.createElement("tr");
     tr.innerHTML=
@@ -150,11 +288,13 @@ function render(){
       `<td>${esc(r["版面"])}</td><td>${esc(r["字符"])}</td><td>${esc(r["查重"])}</td>`+
       `<td>${esc(r["刊期"])}</td><td class="dir">${esc(r["收稿方向"])}</td>`+
       `<td class="dir">${esc(r["主管主办"])}</td>`+
-      `<td>${esc(r["审稿"])}</td><td>${esc(r["查稿"])}</td><td>${esc(r["渠道"])}</td><td class="dir">${esc(r["备注"])}</td>`;
+      `<td>${esc(r["审稿"])}</td><td>${esc(r["查稿"])}</td><td>${esc(r["渠道"])}</td><td class="dir">${esc(r["备注"])}</td>`+
+      `<td><button class="small gray" onclick="openForm(${index})">编辑</button><button class="small red" onclick="deleteItem(${index})">删除</button></td>`;
     tb.appendChild(tr);
   });
   document.getElementById("count").textContent=`显示 ${n} / 共 ${data.length} 条`;
 }
+
 function exportCSV(){
   const ws=XLSX.utils.json_to_sheet(data,{header:FIELDS});
   const csv=XLSX.utils.sheet_to_csv(ws);
@@ -166,6 +306,7 @@ function clearAll(){
   if(!confirm("确定清空全部 "+data.length+" 条？建议先导出。")) return;
   data=[]; persist(); refreshOptions(); render();
 }
+
 ["kw","cat","level","db","cycle","pmin","pmax","ch"].forEach(id=>document.getElementById(id).addEventListener("input",render));
 refreshOptions(); render();
 
