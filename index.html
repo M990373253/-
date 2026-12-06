@@ -537,7 +537,7 @@ function openForm(id = null) {
     document.getElementById("f_issueDate").value = item.issueDate || "";
     document.getElementById("f_pages").value = item.pages || "1";
     document.getElementById("f_words").value = item.words || "";
-    document.getElementById("f_words_unit").value = item.words_unit || "字符"; // 回显单位
+    document.getElementById("f_words_unit").value = item.words_unit || "字符";
     document.getElementById("f_price").value = item.price || "";
     document.getElementById("f_req").value = item.req || "";
     document.getElementById("f_cn").value = item.cn || "";
@@ -561,7 +561,7 @@ function openForm(id = null) {
     titleEl.textContent = "新增期刊";
     document.getElementById("f_id").value = "";
     ["f_title","f_issueDate","f_price","f_req","f_cn","f_issn","f_super","f_sponsor","f_dup","f_aigc", "f_words"].forEach(i => document.getElementById(i).value = "");
-    document.getElementById("f_words_unit").value = "字符"; // 默认单位
+    document.getElementById("f_words_unit").value = "字符";
     document.getElementById("f_db").value = "知网";
     document.getElementById("f_pages").value = "1";
     document.getElementById("f_cycle").value = "月刊";
@@ -650,7 +650,7 @@ function saveItem() {
     issueDate: document.getElementById("f_issueDate").value,
     pages: document.getElementById("f_pages").value,
     words: document.getElementById("f_words").value.trim(),
-    words_unit: document.getElementById("f_words_unit").value, // 保存单位
+    words_unit: document.getElementById("f_words_unit").value,
     price: document.getElementById("f_price").value,
     req: document.getElementById("f_req").value.trim(),
     lastUpdate: new Date().toISOString().split("T")[0],
@@ -687,7 +687,7 @@ function persist() {
   localStorage.setItem("journal_crm_v3", JSON.stringify(data));
 }
 
-function exportCSV() {
+async function exportCSV() {
   const flatData = data.map(d => {
     const contacts = d.channels.flatMap(c => c.contacts.map(ct => `${c.name}(${ct.type}:${ct.value})`)).join(" | ");
     return {
@@ -703,10 +703,41 @@ function exportCSV() {
   });
   const ws = XLSX.utils.json_to_sheet(flatData);
   const csv = XLSX.utils.sheet_to_csv(ws);
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
-  a.download = "期刊CRM_导出.csv";
-  a.click();
+  const csvString = "\ufeff" + csv;
+
+  // 1. 如果是 Capacitor 原生 App 环境
+  if (window.Capacitor && window.Capacitor.isNativePlatform()) {
+    try {
+      const { Filesystem, Share } = Capacitor.Plugins;
+      const fileName = `期刊CRM_导出_${new Date().getTime()}.csv`;
+
+      // 将文件写入到 App 的缓存目录
+      const result = await Filesystem.writeFile({
+        path: fileName,
+        data: csvString,
+        directory: 'CACHE',
+        encoding: 'utf8'
+      });
+
+      // 唤起系统分享面板
+      await Share.share({
+        title: '导出期刊数据',
+        url: result.uri,
+        dialogTitle: '保存或分享 CSV 文件'
+      });
+    } catch (e) {
+      console.error(e);
+      alert("导出失败，请重试。\n错误信息: " + e.message);
+    }
+  } 
+  // 2. 如果是普通浏览器环境（电脑端网页）
+  else {
+    const blob = new Blob([csvString], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "期刊CRM_导出.csv";
+    a.click();
+  }
 }
 
 function handleFileSelect(e) {
@@ -750,7 +781,6 @@ function executeImport(mode) {
       });
     }
 
-    // 智能解析字符数与单位
     let wordsStr = String(r["字符数"] || "").trim();
     let wordsNum = "";
     let wordsUnit = "字符";
@@ -760,7 +790,7 @@ function executeImport(mode) {
         wordsNum = match[1];
         if(match[2]) wordsUnit = match[2];
       } else {
-        wordsNum = wordsStr; // 如果没数字，就把整个当数字
+        wordsNum = wordsStr;
       }
     }
 
