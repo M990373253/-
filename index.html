@@ -3,322 +3,697 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>期刊信息库</title>
+<title>期刊 CRM 系统</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2563eb">
 <link rel="apple-touch-icon" href="icon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="期刊库">
 <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
 <style>
-  *{box-sizing:border-box} body{font-family:system-ui,sans-serif;margin:0;padding:10px;background:#f5f6f8;font-size:14px;padding-bottom:env(safe-area-inset-bottom)}
-  h2{margin:0 0 8px;font-size:20px;display:flex;justify-content:space-between;align-items:center}
-  .card{background:#fff;border-radius:10px;padding:10px;margin-bottom:10px;box-shadow:0 1px 4px #0001}
-  input,select,button,textarea{font-size:15px;padding:8px;border:1px solid #ccc;border-radius:6px;margin:3px 0;font-family:inherit}
-  input,select,textarea{width:100%} button{background:#2563eb;color:#fff;border:none;cursor:pointer;width:100%}
-  button.gray{background:#666} button.red{background:#dc2626} button.green{background:#16a34a}
-  button.small{width:auto;padding:4px 8px;font-size:12px;margin:0 2px}
-  .row{display:flex;gap:6px;flex-wrap:wrap} .row>*{flex:1;min-width:100px}
-  .tablewrap{overflow-x:auto} table{border-collapse:collapse;width:100%;font-size:13px;min-width:1600px}
-  th,td{border-bottom:1px solid #eee;padding:6px 8px;text-align:left;white-space:nowrap;vertical-align:top}
-  th{background:#f0f2f5;position:sticky;top:0;z-index:1}
-  td.dir{white-space:normal;min-width:180px;max-width:240px}
-  .price{color:#c2410c;font-weight:600} .hint{color:#888;font-size:12px}
-  .lv{font-size:12px;padding:1px 5px;border-radius:4px;background:#e0e7ff}
-  .cat{font-size:12px;padding:1px 5px;border-radius:4px;background:#dcfce7}
-  .offline{position:fixed;bottom:0;left:0;right:0;background:#fbbf24;color:#000;text-align:center;padding:4px;font-size:12px;display:none;z-index:999}
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 10px; background: #f0f2f5; font-size: 14px; padding-bottom: 80px; -webkit-touch-callout: none; }
+  h2 { margin: 0 0 10px; font-size: 20px; display: flex; justify-content: space-between; align-items: center; }
   
-  /* 弹窗样式 */
-  dialog{border:none;border-radius:12px;padding:0;width:95%;max-width:500px;box-shadow:0 10px 25px #0003;background:#fff}
-  dialog::backdrop{background:rgba(0,0,0,0.5)}
-  .modal-header{display:flex;justify-content:space-between;align-items:center;padding:15px;border-bottom:1px solid #eee;background:#f8fafc;border-radius:12px 12px 0 0}
-  .modal-header h3{margin:0;font-size:18px}
-  .modal-body{padding:15px;max-height:70vh;overflow-y:auto}
-  .modal-footer{padding:15px;border-top:1px solid #eee;display:flex;gap:10px}
+  /* 筛选栏 */
+  .filters { background: #fff; border-radius: 10px; padding: 10px; margin-bottom: 10px; box-shadow: 0 1px 4px #0001; display: flex; gap: 8px; flex-wrap: wrap; }
+  .filters input, .filters select { flex: 1; min-width: 120px; padding: 8px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+  
+  /* 卡片列表 */
+  .card-list { display: flex; flex-direction: column; gap: 10px; }
+  .card { background: #fff; border-radius: 10px; padding: 12px; box-shadow: 0 1px 4px #0001; position: relative; user-select: none; }
+  .card.long-pressing { transform: scale(0.97); background: #eef2ff; transition: all 0.2s; }
+  
+  .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  .card-title { font-size: 18px; font-weight: bold; color: #2563eb; cursor: pointer; flex: 1; }
+  .card-title:active { opacity: 0.7; }
+  .card-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+  .tag { font-size: 12px; padding: 2px 6px; border-radius: 4px; background: #f1f5f9; color: #475569; }
+  .tag.blue { background: #e0e7ff; color: #3730a3; }
+  .tag.green { background: #dcfce7; color: #166534; }
+  .tag.orange { background: #ffedd5; color: #9a3412; }
+  
+  .card-body { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 13px; color: #334155; }
+  .card-row { display: flex; flex-direction: column; }
+  .card-label { color: #94a3b8; font-size: 11px; margin-bottom: 2px; }
+  .card-val { font-weight: 500; }
+  .card-val.price { color: #dc2626; }
+  .card-req { grid-column: span 2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #64748b; margin-top: 4px; }
+  
+  .channel-btn { display: inline-block; background: #eff6ff; color: #1d4ed8; padding: 4px 8px; border-radius: 6px; font-size: 12px; margin-top: 8px; cursor: pointer; border: 1px solid #bfdbfe; }
+
+  /* 按钮 */
+  button { cursor: pointer; font-family: inherit; border: none; border-radius: 6px; transition: 0.2s; }
+  button:active { opacity: 0.8; }
+  .btn-primary { background: #2563eb; color: #fff; padding: 10px; font-size: 15px; width: 100%; }
+  .btn-small { padding: 6px 10px; font-size: 13px; }
+  .btn-gray { background: #e2e8f0; color: #334155; }
+  .btn-red { background: #fee2e2; color: #b91c1c; }
+  .btn-green { background: #10b981; color: #fff; padding: 8px 16px; font-size: 15px; }
+  
+  /* 悬浮操作区 */
+  .bottom-actions { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; padding: 10px; display: flex; gap: 10px; box-shadow: 0 -2px 10px #0001; z-index: 10; padding-bottom: env(safe-area-inset-bottom); }
+  .bottom-actions button { flex: 1; padding: 12px; font-size: 15px; font-weight: bold; }
+
+  /* 弹窗通用 */
+  dialog { border: none; border-radius: 12px; padding: 0; width: 95%; max-width: 500px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); background: #fff; margin: auto; }
+  dialog::backdrop { background: rgba(0,0,0,0.6); backdrop-filter: blur(2px); }
+  .modal-header { padding: 15px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: #fff; border-radius: 12px 12px 0 0; z-index: 2; }
+  .modal-title { font-size: 18px; font-weight: bold; margin: 0; color: #1e293b; }
+  .modal-body { padding: 15px; max-height: 70vh; overflow-y: auto; }
+  .modal-footer { padding: 15px; border-top: 1px solid #eee; display: flex; gap: 10px; background: #f8fafc; border-radius: 0 0 12px 12px; }
+  .modal-footer button { flex: 1; padding: 10px; font-size: 15px; }
+  .close-btn { background: none; font-size: 24px; color: #94a3b8; padding: 0; line-height: 1; }
+
+  /* 表单元素 */
+  .form-group { margin-bottom: 12px; }
+  .form-group label { display: block; font-size: 13px; color: #64748b; margin-bottom: 4px; font-weight: 500; }
+  .form-control { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; font-family: inherit; background: #fff; }
+  .form-row { display: flex; gap: 10px; }
+  .form-row > .form-group { flex: 1; margin-bottom: 0; }
+  .section-title { font-size: 14px; font-weight: bold; color: #2563eb; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; margin: 20px 0 10px; }
+
+  /* 二级信息展示专属 */
+  .info2-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #e2e8f0; font-size: 14px; }
+  .info2-label { color: #64748b; }
+  .info2-val { color: #0f172a; font-weight: 500; text-align: right; max-width: 60%; }
+  
+  /* 倒计时进度条 */
+  .countdown-bar { height: 4px; background: #3b82f6; width: 100%; position: absolute; top: 0; left: 0; border-radius: 12px 12px 0 0; transition: width 0.1s linear; z-index: 3; }
+
+  /* 渠道管理 */
+  .channel-card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; margin-bottom: 10px; background: #f8fafc; position: relative; }
+  .contact-row { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
+  .contact-row select { width: 80px; padding: 6px; }
+  .contact-row input { flex: 1; padding: 6px; }
+  .contact-row button { padding: 0 8px; font-size: 16px; background: #fee2e2; color: #dc2626; }
+  
+  /* 复制提示 */
+  #toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.8); color: white; padding: 10px 20px; border-radius: 20px; font-size: 14px; display: none; z-index: 9999; pointer-events: none; }
 </style>
 </head>
 <body>
-<h2>
-  期刊信息库
-  <button class="green small" style="font-size:14px;padding:6px 12px" onclick="openForm()">+ 手动录入</button>
-</h2>
 
-<div class="card">
-  <input id="kw" placeholder="关键词：刊名/收稿方向/主管主办">
-  <div class="row">
-    <select id="cat"><option value="">全部类别</option></select>
-    <select id="level"><option value="">全部级别</option><option>国家级</option><option>省级</option><option>报纸</option></select>
-    <select id="db"><option value="">全部收录</option><option>知网</option><option>万方</option><option>维普</option><option>龙源</option></select>
-    <select id="cycle"><option value="">全部周期</option><option>周刊</option><option>旬刊</option><option>半月刊</option><option>月刊</option><option>双月刊</option><option>季刊</option></select>
-  </div>
-  <div class="row">
-    <input id="pmin" type="number" placeholder="价格下限">
-    <input id="pmax" type="number" placeholder="价格上限">
-    <select id="ch"><option value="">全部渠道</option></select>
-  </div>
-  <div class="hint" id="count"></div>
+<h2>期刊 CRM 系统</h2>
+
+<div class="filters">
+  <input id="kw" placeholder="搜索刊名/收稿要求...">
+  <select id="db"><option value="">全部收录</option><option>知网</option><option>万方</option><option>维普</option><option>万方&维普</option><option>其他</option></select>
 </div>
 
-<div class="card tablewrap">
-  <table><thead><tr>
-    <th>类别</th><th>刊名</th><th>级别</th><th>周期</th><th>收录</th><th>成本价</th><th>版面</th><th>字符</th><th>查重</th>
-    <th>刊期</th><th>收稿方向</th><th>主管主办</th><th>审稿</th><th>查稿</th><th>渠道</th><th>备注</th><th>操作</th>
-  </tr></thead><tbody id="tbody"></tbody></table>
-</div>
+<div class="card-list" id="cardList"></div>
 
-<div class="card">
-  <div class="row">
-    <button class="gray" onclick="document.getElementById('file').click()">批量导入 Excel/CSV</button>
-    <button onclick="exportCSV()">导出 CSV</button>
-    <button class="red" onclick="clearAll()">清空全部</button>
+<div class="bottom-actions">
+  <button class="btn-gray" onclick="document.getElementById('file').click()">导入 CSV</button>
+  <button class="btn-gray" onclick="exportCSV()">导出 CSV</button>
+  <button class="btn-primary" onclick="openForm()">+ 录入新期刊</button>
+</div>
+<input type="file" id="file" accept=".csv,.xlsx" multiple style="display: none;" onchange="importFiles(event)">
+
+<!-- 二级信息展示弹窗 -->
+<dialog id="infoDialog" style="position: relative;">
+  <div class="countdown-bar" id="countdownBar"></div>
+  <div class="modal-header">
+    <h3 class="modal-title" id="infoTitle">期刊详情</h3>
+    <button class="close-btn" onclick="closeInfoDialog()">×</button>
   </div>
-  <input type="file" id="file" accept=".csv,.xlsx,.xls" multiple style="display:none" onchange="importFiles(event)">
-  <div class="hint">数据存本机浏览器，含内部报价与渠道，请勿分享此页面。建议每周导出 CSV 备份。</div>
-</div>
-
-<div class="offline" id="offlineBar">离线模式 · 数据仍可用</div>
-
-<!-- 手动录入/修改 弹窗 -->
-<dialog id="editDialog">
-  <form method="dialog" onsubmit="event.preventDefault();">
-    <div class="modal-header">
-      <h3 id="dialogTitle">新增期刊</h3>
-      <button type="button" style="width:auto;background:none;color:#888;font-size:20px;padding:0;margin:0" onclick="closeForm()">×</button>
-    </div>
-    <div class="modal-body">
-      <div class="row">
-        <div style="flex:1"><label class="hint">类别 *</label><input id="f_cat" required list="catList" placeholder="如：教育"></div>
-        <div style="flex:1"><label class="hint">刊名 *</label><input id="f_name" required placeholder="如：装备维修技术"></div>
-      </div>
-      <div class="row">
-        <div><label class="hint">级别</label><select id="f_level"><option></option><option>国家级</option><option>省级</option><option>报纸</option></select></div>
-        <div><label class="hint">周期</label><select id="f_cycle"><option></option><option>周刊</option><option>旬刊</option><option>半月刊</option><option>月刊</option><option>双月刊</option><option>季刊</option></select></div>
-      </div>
-      <div class="row">
-        <div><label class="hint">收录网站</label><input id="f_db" placeholder="如：知网、万方"></div>
-        <div><label class="hint">成本价</label><input id="f_price" type="number" placeholder="如：1000"></div>
-      </div>
-      <div class="row">
-        <div><label class="hint">版面</label><input id="f_page" placeholder="如：2"></div>
-        <div><label class="hint">字符</label><input id="f_words" placeholder="如：4000"></div>
-        <div><label class="hint">查重</label><input id="f_rate" placeholder="如：20"></div>
-      </div>
-      <div class="row">
-        <div><label class="hint">刊期</label><input id="f_issue" placeholder="如：21年8月"></div>
-        <div><label class="hint">渠道</label><input id="f_channel" placeholder="如：黄自敏"></div>
-      </div>
-      <div><label class="hint">主管主办单位</label><input id="f_host" placeholder="如：中国机械工业联合会"></div>
-      <div><label class="hint">收稿方向</label><textarea id="f_dir" rows="2" placeholder="如：机械、电气、自动化"></textarea></div>
-      <div class="row">
-        <div><label class="hint">审稿</label><input id="f_review" placeholder="如：3-5天"></div>
-        <div><label class="hint">查稿</label><input id="f_check" placeholder="如：可以/不可以"></div>
-      </div>
-      <div><label class="hint">备注</label><textarea id="f_note" rows="2" placeholder="其他特殊要求"></textarea></div>
-    </div>
-    <div class="modal-footer">
-      <button type="button" class="gray" onclick="closeForm()">取消</button>
-      <button type="button" class="green" onclick="saveItem()">保存</button>
-    </div>
-  </form>
+  <div class="modal-body" id="infoBody" style="padding-top: 25px;">
+    <!-- 动态填充 -->
+  </div>
 </dialog>
 
-<datalist id="catList"></datalist>
+<!-- 联系方式弹窗 -->
+<dialog id="contactDialog">
+  <div class="modal-header">
+    <h3 class="modal-title" id="contactTitle">联系方式</h3>
+    <button class="close-btn" onclick="document.getElementById('contactDialog').close()">×</button>
+  </div>
+  <div class="modal-body" id="contactBody"></div>
+</dialog>
+
+<!-- 编辑/新增表单弹窗 -->
+<dialog id="formDialog">
+  <div class="modal-header">
+    <h3 class="modal-title" id="formTitle">新增期刊</h3>
+    <button class="close-btn" onclick="document.getElementById('formDialog').close()">×</button>
+  </div>
+  <div class="modal-body">
+    <input type="hidden" id="f_id">
+    
+    <div class="section-title">一级信息</div>
+    <div class="form-group"><label>刊名 *</label><input id="f_title" class="form-control"></div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>收录网站</label>
+        <select id="f_db" class="form-control"><option>知网</option><option>万方</option><option>维普</option><option>万方&维普</option><option>其他</option></select>
+      </div>
+      <div class="form-group">
+        <label>刊期 (年月)</label>
+        <input id="f_issueDate" type="month" class="form-control">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>起发版面</label>
+        <select id="f_pages" class="form-control"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+      </div>
+      <div class="form-group">
+        <label>版面单价 (元/版)</label>
+        <input id="f_price" type="number" class="form-control" placeholder="如：1200">
+      </div>
+    </div>
+    <div class="form-group"><label>收稿要求/方向</label><textarea id="f_req" class="form-control" rows="2"></textarea></div>
+
+    <div class="section-title">二级信息 (点击刊名展示)</div>
+    <div class="form-row">
+      <div class="form-group"><label>国内刊号 (CN)</label><input id="f_cn" class="form-control"></div>
+      <div class="form-group"><label>国际刊号 (ISSN)</label><input id="f_issn" class="form-control"></div>
+    </div>
+    <div class="form-group"><label>主管单位</label><input id="f_super" class="form-control"></div>
+    <div class="form-group"><label>主办单位</label><input id="f_sponsor" class="form-control"></div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>出版周期</label>
+        <select id="f_cycle" class="form-control"><option>周二刊</option><option>周刊</option><option>旬刊</option><option>半月刊</option><option>月刊</option><option>双月刊</option><option>其他</option></select>
+      </div>
+      <div class="form-group">
+        <label>出刊间隔</label>
+        <div style="display:flex; gap:5px;">
+          <select id="f_intervalType" class="form-control" style="flex:1;" onchange="document.getElementById('f_intervalCustom').style.display = this.value==='其他'?'block':'none'"><option>当月</option><option>次月</option><option>其他</option></select>
+          <input id="f_intervalCustom" class="form-control" style="flex:1; display:none;" placeholder="自定义">
+        </div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>查重 - 普通</label>
+        <div style="display:flex; align-items:center;"><input id="f_dup" class="form-control" placeholder="如: 20%" style="flex:1;"><span style="margin-left:5px;">%</span></div>
+      </div>
+      <div class="form-group">
+        <label>查重 - AIGC</label>
+        <div style="display:flex; align-items:center;"><input id="f_aigc" class="form-control" placeholder="如: 10%" style="flex:1;"><span style="margin-left:5px;">%</span></div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>有无三要素</label>
+      <select id="f_three" class="form-control"><option>有</option><option>无</option><option>自选</option></select>
+    </div>
+
+    <div class="section-title">渠道与联系方式</div>
+    <div id="channelsContainer"></div>
+    <button type="button" class="btn-gray btn-small" onclick="addChannel()" style="width:100%; margin-bottom: 20px;">+ 添加渠道</button>
+  </div>
+  <div class="modal-footer">
+    <button class="btn-gray" onclick="document.getElementById('formDialog').close()">取消</button>
+    <button class="btn-primary" onclick="saveItem()">保存</button>
+  </div>
+</dialog>
+
+<div id="toast">已复制</div>
 
 <script>
-const FIELDS=["类别","刊名","级别","周期","收录","成本价","版面","字符","查重","刊期","收稿方向","主管主办","审稿","查稿","渠道","备注"];
-let data = JSON.parse(localStorage.getItem("journals_v2") || "[]");
-let editIndex = -1; // -1表示新增，>=0表示修改对应的索引
+// --- 数据字典 ---
+let data = JSON.parse(localStorage.getItem("journal_crm_v3") || "[]");
+let longPressTimer = null;
+let isLongPress = false;
+let countdownTimer = null;
 
-function s(v){ return String(v==null?"":v).replace(/<br\s*\/?>/gi," ").trim(); }
-function cleanName(v){ return s(v).replace(/[《》]/g,"").trim(); }
-function persist(){ try{ localStorage.setItem("journals_v2", JSON.stringify(data)); }catch(e){ alert("存储空间不足，请先导出再清空"); } }
-
-// 弹窗相关
-function openForm(index = -1) {
-  editIndex = index;
-  document.getElementById("dialogTitle").textContent = index === -1 ? "新增期刊" : "修改期刊";
-  
-  if (index === -1) {
-    // 清空表单
-    ["cat","name","level","cycle","db","price","page","words","rate","issue","channel","host","dir","review","check","note"].forEach(k => {
-      document.getElementById("f_"+k).value = "";
-    });
-  } else {
-    // 回显数据
-    const r = data[index];
-    const map = {cat:"类别",name:"刊名",level:"级别",cycle:"周期",db:"收录",price:"成本价",page:"版面",words:"字符",rate:"查重",issue:"刊期",channel:"渠道",host:"主管主办",dir:"收稿方向",review:"审稿",check:"查稿",note:"备注"};
-    for(let key in map) {
-      document.getElementById("f_"+key).value = r[map[key]] || "";
-    }
-  }
-  document.getElementById("editDialog").showModal();
+// --- 初始化 ---
+function init() {
+  document.getElementById("kw").addEventListener("input", renderList);
+  document.getElementById("db").addEventListener("change", renderList);
+  renderList();
+  updateIssueDateLimits();
 }
 
-function closeForm() {
-  document.getElementById("editDialog").close();
+function updateIssueDateLimits() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const min = `${y-3}-01`;
+  const max = `${y}-12`;
+  const el = document.getElementById("f_issueDate");
+  el.min = min;
+  el.max = max;
+}
+
+// --- 列表渲染 ---
+function renderList() {
+  const kw = document.getElementById("kw").value.trim().toLowerCase();
+  const db = document.getElementById("db").value;
+  const container = document.getElementById("cardList");
+  container.innerHTML = "";
+
+  const filtered = data.filter(item => {
+    const matchKw = !kw || (item.title||"").toLowerCase().includes(kw) || (item.req||"").toLowerCase().includes(kw);
+    const matchDb = !db || item.db === db;
+    return matchKw && matchDb;
+  });
+
+  if(filtered.length === 0) {
+    container.innerHTML = `<div style="text-align:center; padding:40px 0; color:#94a3b8;">暂无数据，点击下方录入或导入</div>`;
+    return;
+  }
+
+  filtered.forEach(item => {
+    const div = document.createElement("div");
+    div.className = "card";
+    div.dataset.id = item.id;
+    
+    // 长按绑定
+    div.addEventListener("touchstart", (e) => startLongPress(e, item.id));
+    div.addEventListener("touchend", cancelLongPress);
+    div.addEventListener("touchmove", cancelLongPress);
+    div.addEventListener("mousedown", (e) => startLongPress(e, item.id));
+    div.addEventListener("mouseup", cancelLongPress);
+    div.addEventListener("mouseleave", cancelLongPress);
+
+    let issueStr = "未填";
+    if (item.issueDate) {
+      const parts = item.issueDate.split("-");
+      issueStr = `${parts[0]}年${parseInt(parts[1])}月`;
+    }
+    
+    let lastUpdate = item.lastUpdate ? formatDate(item.lastUpdate) : "无记录";
+    
+    // 主渠道
+    let primaryCh = item.channels && item.channels.find(c => c.isPrimary) || (item.channels && item.channels[0]);
+
+    div.innerHTML = `
+      <div class="card-header">
+        <div class="card-title" onclick="showInfo('${item.id}', event)">${item.title || '未命名'}</div>
+        <div class="card-tags">
+          <span class="tag blue">${item.db || '其他'}</span>
+          <span class="tag green">${item.pages || 1}版起发</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="card-row">
+          <span class="card-label">刊期 (更新: ${lastUpdate})</span>
+          <span class="card-val">${issueStr}</span>
+        </div>
+        <div class="card-row">
+          <span class="card-label">版面单价</span>
+          <span class="card-val price">${item.price ? item.price + ' 元/版' : '面议'}</span>
+        </div>
+        <div class="card-req">收稿: ${item.req || '无具体要求'}</div>
+      </div>
+      ${primaryCh ? `<div class="channel-btn" onclick="showContacts('${item.id}', event)">渠道: ${primaryCh.name} (点击看联系方式)</div>` : ''}
+    `;
+    container.appendChild(div);
+  });
+}
+
+// --- 长按逻辑 (3秒) ---
+function startLongPress(e, id) {
+  if(e.type === 'mousedown' && e.button !== 0) return;
+  const card = e.currentTarget;
+  isLongPress = false;
+  card.classList.add("long-pressing");
+  
+  longPressTimer = setTimeout(() => {
+    isLongPress = true;
+    card.classList.remove("long-pressing");
+    if(navigator.vibrate) navigator.vibrate(50); // 震动反馈
+    openForm(id);
+  }, 3000);
+}
+
+function cancelLongPress(e) {
+  if(e) e.currentTarget.classList.remove("long-pressing");
+  if(longPressTimer) {
+    clearTimeout(longPressTimer);
+    longPressTimer = null;
+  }
+}
+
+// --- 二级信息弹窗 (10秒倒计时) ---
+function showInfo(id, event) {
+  if(isLongPress) { isLongPress = false; return; } // 防止长按触发点击
+  event.stopPropagation();
+  
+  const item = data.find(d => d.id === id);
+  if(!item) return;
+
+  const body = document.getElementById("infoBody");
+  const aigc = item.aigc ? item.aigc + '%' : '未填';
+  const dup = item.dup ? item.dup + '%' : '未填';
+  const three = item.three || '未填';
+  
+  let intervalStr = item.intervalType;
+  if(item.intervalType === '其他') intervalStr = item.intervalCustom || '其他';
+
+  body.innerHTML = `
+    <div class="info2-row"><span class="info2-label">国内刊号</span><span class="info2-val">${item.cn || '-'}</span></div>
+    <div class="info2-row"><span class="info2-label">国际刊号</span><span class="info2-val">${item.issn || '-'}</span></div>
+    <div class="info2-row"><span class="info2-label">主管单位</span><span class="info2-val">${item.supervisor || '-'}</span></div>
+    <div class="info2-row"><span class="info2-label">主办单位</span><span class="info2-val">${item.sponsor || '-'}</span></div>
+    <div class="info2-row"><span class="info2-label">出版周期</span><span class="info2-val">${item.cycle || '-'}</span></div>
+    <div class="info2-row"><span class="info2-label">查重要求</span><span class="info2-val">普通: ${dup} / AIGC: ${aigc}</span></div>
+    <div class="info2-row"><span class="info2-label">有无三要素</span><span class="info2-val">${three}</span></div>
+    <div class="info2-row"><span class="info2-label">出刊间隔</span><span class="info2-val">${intervalStr || '-'}</span></div>
+  `;
+  
+  document.getElementById("infoTitle").textContent = item.title;
+  
+  const dialog = document.getElementById("infoDialog");
+  const bar = document.getElementById("countdownBar");
+  
+  dialog.showModal();
+  
+  // 倒计时逻辑
+  bar.style.transition = 'none';
+  bar.style.width = '100%';
+  void bar.offsetWidth; // 强制重绘
+  
+  bar.style.transition = 'width 10s linear';
+  bar.style.width = '0%';
+  
+  if(countdownTimer) clearTimeout(countdownTimer);
+  countdownTimer = setTimeout(() => {
+    dialog.close();
+  }, 10000);
+}
+
+function closeInfoDialog() {
+  document.getElementById("infoDialog").close();
+  if(countdownTimer) clearTimeout(countdownTimer);
+  document.getElementById("countdownBar").style.transition = 'none';
+}
+
+// --- 联系方式弹窗 ---
+function showContacts(id, event) {
+  if(isLongPress) return;
+  event.stopPropagation();
+  
+  const item = data.find(d => d.id === id);
+  if(!item || !item.channels || item.channels.length === 0) return;
+
+  const body = document.getElementById("contactBody");
+  body.innerHTML = "";
+
+  item.channels.forEach((ch, index) => {
+    const chDiv = document.createElement("div");
+    chDiv.style.marginBottom = "15px";
+    chDiv.innerHTML = `<h4 style="margin:0 0 8px; font-size:15px; color:#333;">${ch.name} ${ch.isPrimary ? '<span style="font-size:11px;color:#fff;background:#f59e0b;padding:2px 4px;border-radius:4px;">主渠道</span>' : ''}</h4>`;
+    
+    if(ch.contacts && ch.contacts.length > 0) {
+      ch.contacts.forEach(c => {
+        const btn = document.createElement("div");
+        btn.style.cssText = "display:flex; justify-content:space-between; padding:8px; border-bottom:1px solid #f1f5f9; background:#fff; cursor:pointer;";
+        btn.innerHTML = `<span style="color:#64748b; font-size:13px;">${c.type}</span><span style="color:#2563eb; font-weight:bold;">${c.value}</span>`;
+        btn.onclick = () => copyText(c.value);
+        chDiv.appendChild(btn);
+      });
+    } else {
+      chDiv.innerHTML += `<div style="font-size:13px; color:#94a3b8;">暂无联系方式</div>`;
+    }
+    body.appendChild(chDiv);
+  });
+
+  document.getElementById("contactDialog").showModal();
+}
+
+function copyText(text) {
+  navigator.clipboard.writeText(text).then(() => {
+    showToast("已复制: " + text);
+  }).catch(() => {
+    // 兼容处理
+    const input = document.createElement("textarea");
+    input.value = text;
+    document.body.appendChild(input);
+    input.select();
+    document.execCommand("copy");
+    document.body.removeChild(input);
+    showToast("已复制: " + text);
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  setTimeout(() => t.style.display = "none", 2000);
+}
+
+// --- 表单编辑 / 新增 ---
+function openForm(id = null) {
+  const dialog = document.getElementById("formDialog");
+  const titleEl = document.getElementById("formTitle");
+  const container = document.getElementById("channelsContainer");
+  container.innerHTML = ""; // 清空渠道
+
+  if (id) {
+    titleEl.textContent = "编辑期刊";
+    const item = data.find(d => d.id === id);
+    document.getElementById("f_id").value = item.id;
+    document.getElementById("f_title").value = item.title || "";
+    document.getElementById("f_db").value = item.db || "知网";
+    document.getElementById("f_issueDate").value = item.issueDate || "";
+    document.getElementById("f_pages").value = item.pages || "1";
+    document.getElementById("f_price").value = item.price || "";
+    document.getElementById("f_req").value = item.req || "";
+    
+    // 二级信息
+    document.getElementById("f_cn").value = item.cn || "";
+    document.getElementById("f_issn").value = item.issn || "";
+    document.getElementById("f_super").value = item.supervisor || "";
+    document.getElementById("f_sponsor").value = item.sponsor || "";
+    document.getElementById("f_cycle").value = item.cycle || "月刊";
+    document.getElementById("f_intervalType").value = item.intervalType || "当月";
+    document.getElementById("f_intervalCustom").value = item.intervalCustom || "";
+    document.getElementById("f_dup").value = item.dup || "";
+    document.getElementById("f_aigc").value = item.aigc || "";
+    document.getElementById("f_three").value = item.three || "有";
+    
+    // 触发自定义间隔显示
+    document.getElementById("f_intervalCustom").style.display = item.intervalType === '其他' ? 'block' : 'none';
+    
+    // 渠道
+    if(item.channels && item.channels.length) {
+      item.channels.forEach(ch => addChannel(ch));
+    } else {
+      addChannel();
+    }
+  } else {
+    titleEl.textContent = "新增期刊";
+    document.getElementById("f_id").value = "";
+    ["f_title","f_issueDate","f_price","f_req","f_cn","f_issn","f_super","f_sponsor","f_dup","f_aigc"].forEach(i => document.getElementById(i).value = "");
+    document.getElementById("f_db").value = "知网";
+    document.getElementById("f_pages").value = "1";
+    document.getElementById("f_cycle").value = "月刊";
+    document.getElementById("f_intervalType").value = "当月";
+    document.getElementById("f_intervalCustom").style.display = "none";
+    document.getElementById("f_three").value = "有";
+    addChannel();
+  }
+
+  dialog.showModal();
+}
+
+function addChannel(chData = null) {
+  const container = document.getElementById("channelsContainer");
+  const chIndex = container.children.length;
+  
+  const div = document.createElement("div");
+  div.className = "channel-card";
+  
+  let contactsHtml = "";
+  const contacts = chData && chData.contacts ? chData.contacts : [];
+  
+  contacts.forEach(c => {
+    contactsHtml += `
+      <div class="contact-row">
+        <select class="c-type"><option ${c.type==='微信'?'selected':''}>微信</option><option ${c.type==='QQ'?'selected':''}>QQ</option><option ${c.type==='电话'?'selected':''}>电话</option></select>
+        <input class="c-val" value="${c.value || ''}" placeholder="号码/账号">
+        <button type="button" onclick="this.parentElement.remove()">×</button>
+      </div>
+    `;
+  });
+
+  div.innerHTML = `
+    <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+      <input class="ch-name" placeholder="渠道姓名" style="flex:1; margin-right:5px; padding:6px; border:1px solid #cbd5e1; border-radius:4px;" value="${chData ? chData.name : ''}">
+      <label style="display:flex; align-items:center; font-size:12px; white-space:nowrap;">
+        <input type="radio" name="primaryCh" value="${chIndex}" ${chData && chData.isPrimary ? 'checked' : (chIndex === 0 && !chData ? 'checked' : '')} style="width:auto; margin-right:4px;">主渠道
+      </label>
+    </div>
+    <div class="contacts-list">${contactsHtml}</div>
+    <button type="button" class="btn-gray btn-small" style="width:100%; margin-top:5px; background:#e2e8f0; color:#475569;" onclick="addContactRow(this)">+ 添加联系方式</button>
+  `;
+  container.appendChild(div);
+}
+
+function addContactRow(btn) {
+  const list = btn.previousElementSibling;
+  const div = document.createElement("div");
+  div.className = "contact-row";
+  div.innerHTML = `
+    <select class="c-type"><option>微信</option><option>QQ</option><option>电话</option></select>
+    <input class="c-val" placeholder="号码/账号">
+    <button type="button" onclick="this.parentElement.remove()">×</button>
+  `;
+  list.appendChild(div);
 }
 
 function saveItem() {
-  const name = document.getElementById("f_name").value.trim();
-  const cat = document.getElementById("f_cat").value.trim();
-  if(!name || !cat) { alert("类别和刊名为必填项！"); return; }
+  const id = document.getElementById("f_id").value || Date.now().toString();
+  const title = document.getElementById("f_title").value.trim();
+  if(!title) { alert("请填写刊名"); return; }
 
-  const obj = {
-    "类别": cat,
-    "刊名": cleanName(name),
-    "级别": document.getElementById("f_level").value.trim(),
-    "周期": document.getElementById("f_cycle").value.trim(),
-    "收录": document.getElementById("f_db").value.trim(),
-    "成本价": document.getElementById("f_price").value.trim(),
-    "版面": document.getElementById("f_page").value.trim(),
-    "字符": document.getElementById("f_words").value.trim(),
-    "查重": document.getElementById("f_rate").value.trim(),
-    "刊期": document.getElementById("f_issue").value.trim(),
-    "渠道": document.getElementById("f_channel").value.trim(),
-    "主管主办": document.getElementById("f_host").value.trim(),
-    "收稿方向": document.getElementById("f_dir").value.trim(),
-    "审稿": document.getElementById("f_review").value.trim(),
-    "查稿": document.getElementById("f_check").value.trim(),
-    "备注": document.getElementById("f_note").value.trim()
+  // 收集渠道
+  const channels = [];
+  const chCards = document.querySelectorAll(".channel-card");
+  let primaryFound = false;
+  
+  chCards.forEach((card, index) => {
+    const name = card.querySelector(".ch-name").value.trim();
+    if(!name) return;
+    
+    const radio = card.querySelector('input[type="radio"]');
+    const isPrimary = radio.checked;
+    if(isPrimary) primaryFound = true;
+
+    const contacts = [];
+    const rows = card.querySelectorAll(".contact-row");
+    rows.forEach(r => {
+      const type = r.querySelector(".c-type").value;
+      const val = r.querySelector(".c-val").value.trim();
+      if(val) contacts.push({ type, value: val });
+    });
+
+    channels.push({ name, isPrimary, contacts });
+  });
+
+  // 如果都没选主渠道，默认第一个
+  if(!primaryFound && channels.length > 0) channels[0].isPrimary = true;
+
+  const newItem = {
+    id,
+    title,
+    db: document.getElementById("f_db").value,
+    issueDate: document.getElementById("f_issueDate").value,
+    pages: document.getElementById("f_pages").value,
+    price: document.getElementById("f_price").value,
+    req: document.getElementById("f_req").value.trim(),
+    lastUpdate: new Date().toISOString().split("T")[0], // 记录更新日期 YYYY-MM-DD
+    
+    cn: document.getElementById("f_cn").value.trim(),
+    issn: document.getElementById("f_issn").value.trim(),
+    supervisor: document.getElementById("f_super").value.trim(),
+    sponsor: document.getElementById("f_sponsor").value.trim(),
+    cycle: document.getElementById("f_cycle").value,
+    intervalType: document.getElementById("f_intervalType").value,
+    intervalCustom: document.getElementById("f_intervalCustom").value.trim(),
+    dup: document.getElementById("f_dup").value.trim(),
+    aigc: document.getElementById("f_aigc").value.trim(),
+    three: document.getElementById("f_three").value,
+    
+    channels
   };
 
-  if (editIndex === -1) {
-    data.unshift(obj); // 新增的放最前面
+  const existIndex = data.findIndex(d => d.id === id);
+  if(existIndex >= 0) {
+    data[existIndex] = newItem;
   } else {
-    data[editIndex] = obj; // 覆盖
+    data.unshift(newItem);
   }
-  
+
   persist();
-  refreshOptions();
-  render();
-  closeForm();
+  renderList();
+  document.getElementById("formDialog").close();
 }
 
-function deleteItem(index) {
-  if(!confirm(`确定删除《${data[index]["刊名"]}》吗？`)) return;
-  data.splice(index, 1);
-  persist();
-  refreshOptions();
-  render();
+function formatDate(isoStr) {
+  if(!isoStr) return "";
+  const d = new Date(isoStr);
+  return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
 }
 
-async function importFiles(e){
-  const files = [...e.target.files]; if(!files.length) return;
-  let total = 0;
-  for(const file of files){
-    const buf = await file.arrayBuffer();
-    const wb = XLSX.read(buf,{type:"array"});
-    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""});
-    const fallbackCat = file.name.replace(/\.(xlsx|xls|csv)$/i,"");
-    let lastCat = "";
-    rows.forEach(r=>{
-      const name = cleanName(r["刊名"]);
-      if(!name) return;
-      let cat = s(r["类别"]);
-      if(cat) lastCat = cat; else cat = lastCat || fallbackCat;
-      lastCat = cat;
-      const chs = [r["渠道"],r["渠道1"],r["渠道2"]].map(s).filter(Boolean);
-      data.push({
-        "类别":cat, "刊名":name, "级别":s(r["级别"]), "周期":s(r["周期"]),
-        "收录":s(r["检索"]).replace(/、/g,"/"),
-        "成本价":s(r["成本价"]), "版面":s(r["版面"]), "字符":s(r["字符"]), "查重":s(r["查重"]),
-        "刊期":s(r["刊期"]), "收稿方向":s(r["收稿方向"]), "主管主办":s(r["主管主办单位"]),
-        "审稿":s(r["审稿"]), "查稿":s(r["查稿"]), "渠道":[...new Set(chs)].join("/"), "备注":s(r["备注"])
+// --- 导入导出 ---
+function persist() {
+  localStorage.setItem("journal_crm_v3", JSON.stringify(data));
+}
+
+function exportCSV() {
+  // 为了兼容 Excel 查看，导出一份扁平化的数据
+  const flatData = data.map(d => {
+    const contacts = d.channels.flatMap(c => c.contacts.map(ct => `${c.name}(${ct.type}:${ct.value})`)).join(" | ");
+    return {
+      "刊名": d.title, "收录网站": d.db, "刊期": d.issueDate, "起发版面": d.pages, "版面单价": d.price,
+      "收稿要求": d.req, "国内刊号": d.cn, "国际刊号": d.issn, "主管单位": d.supervisor,
+      "主办单位": d.sponsor, "出版周期": d.cycle, "查重(普通)": d.dup, "查重(AIGC)": d.aigc,
+      "有无三要素": d.three, "出刊间隔": d.intervalType === '其他' ? d.intervalCustom : d.intervalType,
+      "渠道及联系方式": contacts, "最后更新": d.lastUpdate
+    };
+  });
+  const ws = XLSX.utils.json_to_sheet(flatData);
+  const csv = XLSX.utils.sheet_to_csv(ws);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+  a.download = "期刊CRM_导出.csv";
+  a.click();
+}
+
+// 兼容旧数据导入
+async function importFiles(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, { type: "array" });
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+
+  let count = 0;
+  rows.forEach(r => {
+    // 判断是否为新格式（如果有"刊名"和"收录网站"）
+    const title = String(r["刊名"] || r["刊名 "] || "").replace(/[《》]/g, "").trim();
+    if(!title) return;
+
+    // 检查是否已存在
+    if(data.some(d => d.title === title)) return; 
+
+    // 解析渠道旧格式 (如: 张三/李四 或 张三)
+    const channels = [];
+    if(r["渠道"]) {
+      const chNames = String(r["渠道"]).split("/");
+      chNames.forEach((name, i) => {
+        if(name.trim()) channels.push({ name: name.trim(), isPrimary: i===0, contacts: [] });
       });
-      total++;
+    }
+
+    data.unshift({
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+      title: title,
+      db: r["收录网站"] || r["检索"] || "其他",
+      issueDate: r["刊期"] || "",
+      pages: r["起发版面"] || r["版面"] || "1",
+      price: r["版面单价"] || r["成本价"] || "",
+      req: r["收稿要求"] || r["收稿方向"] || "",
+      lastUpdate: new Date().toISOString().split("T")[0],
+      
+      cn: r["国内刊号"] || r["刊号"] || "",
+      issn: r["国际刊号"] || "",
+      supervisor: r["主管单位"] || r["主管主办"] || "",
+      sponsor: r["主办单位"] || "",
+      cycle: r["出版周期"] || r["周期"] || "月刊",
+      intervalType: r["出刊间隔"] || "当月",
+      intervalCustom: "",
+      dup: r["查重(普通)"] || r["查重"] || "",
+      aigc: r["查重(AIGC)"] || "",
+      three: r["有无三要素"] || "有",
+      
+      channels: channels.length ? channels : [{ name: "未知渠道", isPrimary: true, contacts: [] }]
     });
-  }
-  persist(); refreshOptions(); render();
-  alert(`已导入 ${total} 条，累计 ${data.length} 条`);
-  e.target.value="";
-}
-
-function refreshOptions(){
-  const cats=[...new Set(data.map(r=>r["类别"]).filter(Boolean))].sort();
-  const chs=new Set();
-  data.forEach(r=>String(r["渠道"]||"").split("/").forEach(c=>c&&chs.add(c)));
-  fill("cat",cats,"全部类别"); fill("ch",[...chs].sort(),"全部渠道");
-  
-  // 更新 datalist 供表单自动补全
-  const dl = document.getElementById("catList");
-  dl.innerHTML = "";
-  cats.forEach(c => { const opt = document.createElement("option"); opt.value = c; dl.appendChild(opt); });
-
-  function fill(id,arr,ph){
-    const el=document.getElementById(id); const cur=el.value;
-    el.innerHTML=`<option value="">${ph}</option>`;
-    arr.forEach(v=>{ const o=document.createElement("option"); o.textContent=v; el.appendChild(o); });
-    el.value=cur;
-  }
-}
-function esc(s){return String(s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
-
-function render(){
-  const kw=document.getElementById("kw").value.trim();
-  const cat=document.getElementById("cat").value;
-  const lv=document.getElementById("level").value;
-  const db=document.getElementById("db").value;
-  const cy=document.getElementById("cycle").value;
-  const pmin=parseFloat(document.getElementById("pmin").value);
-  const pmax=parseFloat(document.getElementById("pmax").value);
-  const ch=document.getElementById("ch").value;
-  const tb=document.getElementById("tbody"); tb.innerHTML="";
-  let n=0;
-  
-  data.forEach((r, index)=>{
-    // 注意：此处 index 是原始数据的索引，用于编辑和删除
-    if(kw && !["刊名","收稿方向","主管主办","刊期","备注"].some(k=>(r[k]||"").includes(kw))) return;
-    if(cat && r["类别"]!==cat) return;
-    if(lv && r["级别"]!==lv) return;
-    if(db && !(r["收录"]||"").includes(db)) return;
-    if(cy && r["周期"]!==cy) return;
-    if(!isNaN(pmin) && Number(r["成本价"]||0)<pmin) return;
-    if(!isNaN(pmax) && Number(r["成本价"]||0)>pmax) return;
-    if(ch && !(r["渠道"]||"").includes(ch)) return;
-    
-    n++;
-    const tr=document.createElement("tr");
-    tr.innerHTML=
-      `<td><span class="cat">${esc(r["类别"])}</span></td>`+
-      `<td><b>${esc(r["刊名"])}</b></td>`+
-      `<td><span class="lv">${esc(r["级别"])}</span></td>`+
-      `<td>${esc(r["周期"])}</td><td>${esc(r["收录"])}</td>`+
-      `<td class="price">${esc(r["成本价"])}</td>`+
-      `<td>${esc(r["版面"])}</td><td>${esc(r["字符"])}</td><td>${esc(r["查重"])}</td>`+
-      `<td>${esc(r["刊期"])}</td><td class="dir">${esc(r["收稿方向"])}</td>`+
-      `<td class="dir">${esc(r["主管主办"])}</td>`+
-      `<td>${esc(r["审稿"])}</td><td>${esc(r["查稿"])}</td><td>${esc(r["渠道"])}</td><td class="dir">${esc(r["备注"])}</td>`+
-      `<td><button class="small gray" onclick="openForm(${index})">编辑</button><button class="small red" onclick="deleteItem(${index})">删除</button></td>`;
-    tb.appendChild(tr);
+    count++;
   });
-  document.getElementById("count").textContent=`显示 ${n} / 共 ${data.length} 条`;
+
+  persist();
+  renderList();
+  alert(`成功导入 ${count} 条数据`);
+  e.target.value = "";
 }
 
-function exportCSV(){
-  const ws=XLSX.utils.json_to_sheet(data,{header:FIELDS});
-  const csv=XLSX.utils.sheet_to_csv(ws);
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));
-  a.download="期刊库_全学科.csv"; a.click();
-}
-function clearAll(){
-  if(!confirm("确定清空全部 "+data.length+" 条？建议先导出。")) return;
-  data=[]; persist(); refreshOptions(); render();
-}
-
-["kw","cat","level","db","cycle","pmin","pmax","ch"].forEach(id=>document.getElementById(id).addEventListener("input",render));
-refreshOptions(); render();
-
-// PWA 注册
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js").catch(()=>{});
-  });
-}
-window.addEventListener("online", ()=>document.getElementById("offlineBar").style.display="none");
-window.addEventListener("offline", ()=>document.getElementById("offlineBar").style.display="block");
-if (!navigator.onLine) document.getElementById("offlineBar").style.display="block";
+// 启动
+window.onload = init;
 </script>
 </body>
 </html>
