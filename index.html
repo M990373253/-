@@ -11,28 +11,31 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
 <style>
-  * { box-sizing: border-box; }
-  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 15px; background: #f0f2f5; font-size: 14px; padding-bottom: 80px; }
+  :root { --primary: #2563eb; --bg: #f0f2f5; --text-main: #1e293b; --text-sub: #64748b; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 15px; background: var(--bg); font-size: 14px; padding-bottom: 80px; color: var(--text-main); }
   
   /* 顶栏和筛选 */
-  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
-  h2 { margin: 0; font-size: 22px; color: #1e293b; }
-  .filters { display: flex; gap: 10px; }
-  .filters input, .filters select { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; outline: none; }
-  .filters input:focus, .filters select:focus { border-color: #2563eb; box-shadow: 0 0 0 2px #bfdbfe; }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; position: sticky; top: 0; background: var(--bg); z-index: 100; padding-top: 5px; }
+  h2 { margin: 0; font-size: 22px; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; flex: 1; justify-content: flex-end; }
+  .search-box { position: relative; flex: 1; min-width: 200px; max-width: 350px; }
+  .search-box input { width: 100%; padding: 10px 30px 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; outline: none; transition: 0.2s; }
+  .search-box input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px #bfdbfe; }
+  .clear-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: #cbd5e1; color: #fff; border: none; border-radius: 50%; width: 18px; height: 18px; font-size: 12px; line-height: 1; cursor: pointer; display: none; }
+  .filters select { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; outline: none; background: #fff; }
   
   /* 数据表格 */
-  .table-responsive { width: 100%; overflow-x: auto; background: #fff; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); -webkit-overflow-scrolling: touch; }
-  .data-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; white-space: nowrap; min-width: 900px; }
+  .table-responsive { width: 100%; overflow-x: auto; background: #fff; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); -webkit-overflow-scrolling: touch; max-height: calc(100vh - 160px); }
+  .data-table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; font-size: 14px; white-space: nowrap; min-width: 900px; }
   .data-table th, .data-table td { padding: 12px 15px; border-bottom: 1px solid #e2e8f0; }
-  .data-table th { background: #f8fafc; color: #64748b; font-weight: 600; font-size: 13px; position: sticky; top: 0; z-index: 1; }
-  .data-table tr { transition: background 0.2s; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-  .data-table tr:hover td { background: #f1f5f9; }
-  .data-table tr.long-pressing td { background: #e0e7ff; transition: 0.2s; }
-  .data-table td { color: #334155; }
+  .data-table th { background: #f8fafc; color: var(--text-sub); font-weight: 600; font-size: 13px; position: sticky; top: 0; z-index: 10; border-bottom: 2px solid #cbd5e1; }
+  .data-table tr { transition: background 0.2s; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+  .data-table tr:hover td { background: #f8fafc; }
+  .data-table tr.long-pressing td { background: #e0e7ff !important; transition: 0.2s; }
   
   /* 表格内元素样式 */
-  .cell-title { color: #2563eb; font-weight: bold; font-size: 15px; cursor: pointer; }
+  .cell-title { color: var(--primary); font-weight: bold; font-size: 15px; cursor: pointer; }
   .cell-title:active { opacity: 0.6; }
   .tag { font-size: 12px; padding: 2px 6px; border-radius: 4px; background: #f1f5f9; color: #475569; display: inline-block; }
   .tag.blue { background: #e0e7ff; color: #3730a3; }
@@ -40,25 +43,29 @@
   .price { color: #dc2626; font-weight: bold; }
   
   .cell-req { max-width: 220px; overflow: hidden; text-overflow: ellipsis; color: #475569; cursor: pointer; }
-  .cell-req:active { color: #2563eb; }
+  .cell-req:active { color: var(--primary); }
   
   .cell-channel { color: #1d4ed8; cursor: pointer; padding: 4px 8px; background: #eff6ff; border-radius: 6px; display: inline-block; font-size: 13px; border: 1px solid #bfdbfe; }
   .cell-channel:active { background: #dbeafe; }
   
   .cell-update { font-size: 12px; color: #94a3b8; display: block; margin-top: 4px; }
+  .cell-update.today { color: #10b981; font-weight: bold; }
 
   /* 悬浮操作区 */
-  .bottom-actions { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; padding: 12px 20px; display: flex; justify-content: center; gap: 15px; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); z-index: 10; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .bottom-actions { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; padding: 12px 20px; display: flex; justify-content: center; gap: 15px; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); z-index: 100; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
   .bottom-actions button { padding: 10px 20px; font-size: 15px; font-weight: bold; border-radius: 8px; border: none; cursor: pointer; transition: 0.2s; }
-  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary { background: var(--primary); color: #fff; }
   .btn-gray { background: #f1f5f9; color: #334155; }
   .btn-primary:active, .btn-gray:active { opacity: 0.8; transform: scale(0.98); }
+
+  /* 回到顶部 */
+  #backToTop { position: fixed; bottom: 90px; right: 20px; width: 44px; height: 44px; background: #fff; color: var(--primary); border-radius: 50%; display: none; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,0,0,0.15); cursor: pointer; z-index: 99; font-size: 20px; border: 1px solid #e2e8f0; }
 
   /* 弹窗通用 */
   dialog { border: none; border-radius: 12px; padding: 0; width: 90%; max-width: 550px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); background: #fff; margin: auto; }
   dialog::backdrop { background: rgba(0,0,0,0.6); backdrop-filter: blur(2px); }
   .modal-header { padding: 15px 20px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; background: #fff; border-radius: 12px 12px 0 0; z-index: 2; position: relative; }
-  .modal-title { font-size: 18px; font-weight: bold; margin: 0; color: #1e293b; }
+  .modal-title { font-size: 18px; font-weight: bold; margin: 0; color: var(--text-main); }
   .modal-body { padding: 20px; max-height: 70vh; overflow-y: auto; }
   .modal-footer { padding: 15px 20px; border-top: 1px solid #eee; display: flex; gap: 10px; background: #f8fafc; border-radius: 0 0 12px 12px; }
   .modal-footer button { flex: 1; padding: 12px; font-size: 15px; font-weight: bold; border-radius: 8px; border: none; cursor: pointer; }
@@ -66,17 +73,17 @@
 
   /* 表单元素 */
   .form-group { margin-bottom: 15px; }
-  .form-group label { display: block; font-size: 13px; color: #64748b; margin-bottom: 6px; font-weight: 500; }
-  .form-control { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; font-family: inherit; outline: none; }
-  .form-control:focus { border-color: #2563eb; box-shadow: 0 0 0 2px #bfdbfe; }
+  .form-group label { display: block; font-size: 13px; color: var(--text-sub); margin-bottom: 6px; font-weight: 500; }
+  .form-control { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; font-family: inherit; outline: none; transition: 0.2s; }
+  .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px #bfdbfe; }
   .form-row { display: flex; gap: 15px; }
   .form-row > .form-group { flex: 1; }
-  .section-title { font-size: 14px; font-weight: bold; color: #2563eb; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin: 25px 0 15px; }
+  .section-title { font-size: 14px; font-weight: bold; color: var(--primary); border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin: 25px 0 15px; }
 
   /* 二级信息展示 */
   .info2-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed #e2e8f0; font-size: 14px; }
-  .info2-label { color: #64748b; }
-  .info2-val { color: #0f172a; font-weight: 500; text-align: right; max-width: 65%; }
+  .info2-label { color: var(--text-sub); }
+  .info2-val { color: var(--text-main); font-weight: 500; text-align: right; max-width: 65%; }
   
   /* 倒计时进度条 */
   .countdown-bar { height: 4px; background: #3b82f6; width: 100%; position: absolute; top: 0; left: 0; border-radius: 12px 12px 0 0; transition: width 0.1s linear; z-index: 3; }
@@ -84,8 +91,8 @@
   /* 渠道管理 */
   .channel-card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 12px; background: #f8fafc; }
   .contact-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
-  .contact-row select { width: 90px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
-  .contact-row input { flex: 1; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
+  .contact-row select { width: 90px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; }
+  .contact-row input { flex: 1; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; }
   .contact-row button { padding: 8px 12px; font-size: 14px; background: #fee2e2; color: #dc2626; border: none; border-radius: 6px; cursor: pointer; }
   
   /* 复制提示 */
@@ -95,15 +102,18 @@
 <body>
 
 <div class="header">
-  <h2>期刊 CRM 系统</h2>
+  <h2>期刊 CRM</h2>
   <div class="filters">
-    <input id="kw" placeholder="搜索刊名/收稿要求..." style="width: 200px;">
-    <select id="db"><option value="">全部收录</option><option>知网</option><option>万方</option><option>维普</option><option>万方&维普</option><option>其他</option></select>
+    <div class="search-box">
+      <input id="kw" placeholder="搜刊名/主办/主管/刊号/要求...">
+      <button class="clear-btn" id="clearKw" onclick="clearSearch()">×</button>
+    </div>
+    <select id="db" onchange="renderList()"><option value="">全部收录</option><option>知网</option><option>万方</option><option>维普</option><option>万方&维普</option><option>其他</option></select>
   </div>
 </div>
 
-<div class="table-responsive">
-  <table class="data-table" id="dataTable">
+<div class="table-responsive" id="tableContainer">
+  <table class="data-table">
     <thead>
       <tr>
         <th>刊名</th>
@@ -119,12 +129,14 @@
   </table>
 </div>
 
+<div id="backToTop" onclick="scrollToTop()">↑</div>
+
 <div class="bottom-actions">
   <button class="btn-gray" onclick="document.getElementById('file').click()">导入 CSV</button>
   <button class="btn-gray" onclick="exportCSV()">导出 CSV</button>
   <button class="btn-primary" onclick="openForm()">+ 录入新期刊</button>
 </div>
-<input type="file" id="file" accept=".csv,.xlsx" multiple style="display: none;" onchange="importFiles(event)">
+<input type="file" id="file" accept=".csv,.xlsx" multiple style="display: none;" onchange="handleFileSelect(event)">
 
 <!-- 二级信息展示弹窗 (10秒) -->
 <dialog id="infoDialog" style="position: relative;">
@@ -152,6 +164,22 @@
     <button class="close-btn" onclick="document.getElementById('contactDialog').close()">×</button>
   </div>
   <div class="modal-body" id="contactBody"></div>
+</dialog>
+
+<!-- 导入确认弹窗 -->
+<dialog id="importDialog">
+  <div class="modal-header">
+    <h3 class="modal-title">导入数据</h3>
+    <button class="close-btn" onclick="document.getElementById('importDialog').close()">×</button>
+  </div>
+  <div class="modal-body">
+    <p style="margin-top:0;">请选择导入方式：</p>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <button class="btn-primary" style="padding:15px; font-size:15px;" onclick="executeImport('append')">追加导入（去重合并）</button>
+      <button class="btn-primary" style="padding:15px; font-size:15px; background:#e11d48;" onclick="executeImport('overwrite')">覆盖导入（清空后同步）</button>
+    </div>
+    <p style="color:#94a3b8; font-size:13px; margin-bottom:0;">建议跨设备同步时使用“覆盖导入”。</p>
+  </div>
 </dialog>
 
 <!-- 编辑/新增表单弹窗 -->
@@ -235,49 +263,70 @@
 <div id="toast">已复制</div>
 
 <script>
-// --- 数据字典 ---
+// --- 核心数据与状态 ---
 let data = JSON.parse(localStorage.getItem("journal_crm_v3") || "[]");
 let longPressTimer = null;
 let isLongPress = false;
 let countdownTimer = null;
+let pendingImportRows = null; // 暂存待导入的数据
 
 // --- 初始化 ---
 function init() {
-  document.getElementById("kw").addEventListener("input", renderList);
-  document.getElementById("db").addEventListener("change", renderList);
+  const kwInput = document.getElementById("kw");
+  kwInput.addEventListener("input", (e) => {
+    document.getElementById("clearKw").style.display = e.target.value ? "block" : "none";
+    renderList();
+  });
+  
+  const container = document.getElementById("tableContainer");
+  container.addEventListener("scroll", () => {
+    document.getElementById("backToTop").style.display = container.scrollTop > 200 ? "flex" : "none";
+  });
+
   renderList();
   updateIssueDateLimits();
-  
-  // 禁止表格长按弹出系统菜单
-  document.getElementById("dataTable").addEventListener('contextmenu', e => e.preventDefault());
+  document.getElementById("tableBody").addEventListener('contextmenu', e => e.preventDefault());
 }
 
 function updateIssueDateLimits() {
   const now = new Date();
   const y = now.getFullYear();
-  const min = `${y-3}-01`;
-  const max = `${y}-12`;
   const el = document.getElementById("f_issueDate");
-  if(el) { el.min = min; el.max = max; }
+  if(el) { el.min = `${y-3}-01`; el.max = `${y}-12`; }
 }
 
-// --- 列表渲染 (表格形式) ---
+// --- 列表渲染与搜索 ---
 function renderList() {
   const kw = document.getElementById("kw").value.trim().toLowerCase();
   const db = document.getElementById("db").value;
   const tbody = document.getElementById("tableBody");
   tbody.innerHTML = "";
 
-  const filtered = data.filter(item => {
-    const matchKw = !kw || (item.title||"").toLowerCase().includes(kw) || (item.req||"").toLowerCase().includes(kw);
+  // 过滤与搜索（全字段）
+  let filtered = data.filter(item => {
+    const matchKw = !kw || 
+      (item.title||"").toLowerCase().includes(kw) || 
+      (item.req||"").toLowerCase().includes(kw) ||
+      (item.supervisor||"").toLowerCase().includes(kw) ||
+      (item.sponsor||"").toLowerCase().includes(kw) ||
+      (item.cn||"").toLowerCase().includes(kw);
     const matchDb = !db || item.db === db;
     return matchKw && matchDb;
   });
 
+  // 默认按更新时间降序排序 (最新在前面)
+  filtered.sort((a, b) => {
+    const dateA = a.lastUpdate ? new Date(a.lastUpdate).getTime() : 0;
+    const dateB = b.lastUpdate ? new Date(b.lastUpdate).getTime() : 0;
+    return dateB - dateA;
+  });
+
   if(filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:40px; color:#94a3b8;">暂无数据，请点击下方按钮录入或导入</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:40px; color:#94a3b8;">暂无匹配的期刊数据</td></tr>`;
     return;
   }
+
+  const todayStr = new Date().toISOString().split("T")[0];
 
   filtered.forEach(item => {
     const tr = document.createElement("tr");
@@ -297,11 +346,14 @@ function renderList() {
       issueStr = `${parts[0]}年${parseInt(parts[1])}月`;
     }
     
-    let lastUpdate = item.lastUpdate ? formatDate(item.lastUpdate) : "";
-    let updateHtml = lastUpdate ? `<span class="cell-update">更新: ${lastUpdate}</span>` : "";
+    let updateHtml = "";
+    if(item.lastUpdate) {
+      const isToday = item.lastUpdate === todayStr;
+      updateHtml = `<span class="cell-update ${isToday ? 'today' : ''}">更新: ${formatDate(item.lastUpdate)}</span>`;
+    }
     
-    // 主渠道
     let primaryCh = item.channels && item.channels.find(c => c.isPrimary) || (item.channels && item.channels[0]);
+    let extraChCount = (item.channels && item.channels.length > 1) ? ` +${item.channels.length - 1}` : "";
 
     tr.innerHTML = `
       <td><span class="cell-title" onclick="showInfo('${item.id}', event)">${item.title || '未命名'}</span></td>
@@ -309,18 +361,25 @@ function renderList() {
       <td>${issueStr} ${updateHtml}</td>
       <td><span class="tag green">${item.pages || 1} 版</span></td>
       <td class="price">${item.price ? item.price + ' 元/版' : '面议'}</td>
-      <td>
-        <div class="cell-req" onclick="showReqFull('${item.id}', event)">${item.req || '无具体要求'}</div>
-      </td>
-      <td>
-        ${primaryCh ? `<span class="cell-channel" onclick="showContacts('${item.id}', event)">${primaryCh.name}</span>` : '无'}
-      </td>
+      <td><div class="cell-req" onclick="showReqFull('${item.id}', event)">${item.req || '无具体要求'}</div></td>
+      <td>${primaryCh ? `<span class="cell-channel" onclick="showContacts('${item.id}', event)">${primaryCh.name}${extraChCount}</span>` : '无'}</td>
     `;
     tbody.appendChild(tr);
   });
 }
 
-// --- 长按逻辑 (2秒) ---
+// --- 交互逻辑 ---
+function clearSearch() {
+  document.getElementById("kw").value = "";
+  document.getElementById("db").value = "";
+  document.getElementById("clearKw").style.display = "none";
+  renderList();
+}
+
+function scrollToTop() {
+  document.getElementById("tableContainer").scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 function startLongPress(e, id) {
   if(e.type === 'mousedown' && e.button !== 0) return;
   const tr = e.currentTarget;
@@ -330,9 +389,9 @@ function startLongPress(e, id) {
   longPressTimer = setTimeout(() => {
     isLongPress = true;
     tr.classList.remove("long-pressing");
-    if(navigator.vibrate) navigator.vibrate(50); // 震动反馈
+    if(navigator.vibrate) navigator.vibrate(50);
     openForm(id);
-  }, 2000); // 改为 2 秒
+  }, 2000); // 2秒触发
 }
 
 function cancelLongPress(e) {
@@ -343,19 +402,17 @@ function cancelLongPress(e) {
   }
 }
 
-// --- 收稿要求全弹窗 ---
 function showReqFull(id, event) {
   if(isLongPress) { isLongPress = false; return; }
   event.stopPropagation();
   const item = data.find(d => d.id === id);
   if(!item) return;
-  
   document.getElementById("reqTitle").textContent = `${item.title} - 收稿要求`;
   document.getElementById("reqBody").textContent = item.req || "未填写具体收稿要求。";
   document.getElementById("reqDialog").showModal();
 }
 
-// --- 二级信息弹窗 (10秒倒计时) ---
+// --- 二级信息展示 (10秒) ---
 function showInfo(id, event) {
   if(isLongPress) { isLongPress = false; return; }
   event.stopPropagation();
@@ -367,9 +424,7 @@ function showInfo(id, event) {
   const aigc = item.aigc ? item.aigc + '%' : '未填';
   const dup = item.dup ? item.dup + '%' : '未填';
   const three = item.three || '未填';
-  
-  let intervalStr = item.intervalType;
-  if(item.intervalType === '其他') intervalStr = item.intervalCustom || '其他';
+  let intervalStr = item.intervalType === '其他' ? (item.intervalCustom || '其他') : (item.intervalType || '-');
 
   body.innerHTML = `
     <div class="info2-row"><span class="info2-label">国内刊号</span><span class="info2-val">${item.cn || '-'}</span></div>
@@ -379,28 +434,23 @@ function showInfo(id, event) {
     <div class="info2-row"><span class="info2-label">出版周期</span><span class="info2-val">${item.cycle || '-'}</span></div>
     <div class="info2-row"><span class="info2-label">查重要求</span><span class="info2-val">普通: ${dup} / AIGC: ${aigc}</span></div>
     <div class="info2-row"><span class="info2-label">有无三要素</span><span class="info2-val">${three}</span></div>
-    <div class="info2-row"><span class="info2-label">出刊间隔</span><span class="info2-val">${intervalStr || '-'}</span></div>
+    <div class="info2-row"><span class="info2-label">出刊间隔</span><span class="info2-val">${intervalStr}</span></div>
   `;
   
   document.getElementById("infoTitle").textContent = item.title;
-  
   const dialog = document.getElementById("infoDialog");
   const bar = document.getElementById("countdownBar");
   
   dialog.showModal();
   
-  // 倒计时逻辑
   bar.style.transition = 'none';
   bar.style.width = '100%';
-  void bar.offsetWidth; // 强制重绘
-  
+  void bar.offsetWidth;
   bar.style.transition = 'width 10s linear';
   bar.style.width = '0%';
   
   if(countdownTimer) clearTimeout(countdownTimer);
-  countdownTimer = setTimeout(() => {
-    dialog.close();
-  }, 10000);
+  countdownTimer = setTimeout(() => { dialog.close(); }, 10000);
 }
 
 function closeInfoDialog() {
@@ -409,7 +459,7 @@ function closeInfoDialog() {
   document.getElementById("countdownBar").style.transition = 'none';
 }
 
-// --- 联系方式弹窗 ---
+// --- 联系方式 ---
 function showContacts(id, event) {
   if(isLongPress) return;
   event.stopPropagation();
@@ -443,9 +493,7 @@ function showContacts(id, event) {
 }
 
 function copyText(text) {
-  navigator.clipboard.writeText(text).then(() => {
-    showToast("已复制: " + text);
-  }).catch(() => {
+  navigator.clipboard.writeText(text).then(() => showToast("已复制: " + text)).catch(() => {
     const input = document.createElement("textarea");
     input.value = text;
     document.body.appendChild(input);
@@ -480,7 +528,6 @@ function openForm(id = null) {
     document.getElementById("f_pages").value = item.pages || "1";
     document.getElementById("f_price").value = item.price || "";
     document.getElementById("f_req").value = item.req || "";
-    
     document.getElementById("f_cn").value = item.cn || "";
     document.getElementById("f_issn").value = item.issn || "";
     document.getElementById("f_super").value = item.supervisor || "";
@@ -491,7 +538,6 @@ function openForm(id = null) {
     document.getElementById("f_dup").value = item.dup || "";
     document.getElementById("f_aigc").value = item.aigc || "";
     document.getElementById("f_three").value = item.three || "有";
-    
     document.getElementById("f_intervalCustom").style.display = item.intervalType === '其他' ? 'block' : 'none';
     
     if(item.channels && item.channels.length) {
@@ -511,17 +557,14 @@ function openForm(id = null) {
     document.getElementById("f_three").value = "有";
     addChannel();
   }
-
   dialog.showModal();
 }
 
 function addChannel(chData = null) {
   const container = document.getElementById("channelsContainer");
   const chIndex = container.children.length;
-  
   const div = document.createElement("div");
   div.className = "channel-card";
-  
   let contactsHtml = "";
   const contacts = chData && chData.contacts ? chData.contacts : [];
   
@@ -572,7 +615,6 @@ function saveItem() {
   chCards.forEach((card) => {
     const name = card.querySelector(".ch-name").value.trim();
     if(!name) return;
-    
     const radio = card.querySelector('input[type="radio"]');
     const isPrimary = radio.checked;
     if(isPrimary) primaryFound = true;
@@ -584,7 +626,6 @@ function saveItem() {
       const val = r.querySelector(".c-val").value.trim();
       if(val) contacts.push({ type, value: val });
     });
-
     channels.push({ name, isPrimary, contacts });
   });
 
@@ -598,7 +639,6 @@ function saveItem() {
     price: document.getElementById("f_price").value,
     req: document.getElementById("f_req").value.trim(),
     lastUpdate: new Date().toISOString().split("T")[0],
-    
     cn: document.getElementById("f_cn").value.trim(),
     issn: document.getElementById("f_issn").value.trim(),
     supervisor: document.getElementById("f_super").value.trim(),
@@ -609,16 +649,12 @@ function saveItem() {
     dup: document.getElementById("f_dup").value.trim(),
     aigc: document.getElementById("f_aigc").value.trim(),
     three: document.getElementById("f_three").value,
-    
     channels
   };
 
   const existIndex = data.findIndex(d => d.id === id);
-  if(existIndex >= 0) {
-    data[existIndex] = newItem;
-  } else {
-    data.unshift(newItem);
-  }
+  if(existIndex >= 0) data[existIndex] = newItem;
+  else data.unshift(newItem);
 
   persist();
   renderList();
@@ -655,18 +691,40 @@ function exportCSV() {
   a.click();
 }
 
-async function importFiles(e) {
+// 文件选择后触发，先暂存，让用户选择导入方式
+function handleFileSelect(e) {
   const file = e.target.files[0];
   if (!file) return;
-  const buf = await file.arrayBuffer();
-  const wb = XLSX.read(buf, { type: "array" });
-  const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    const buf = evt.target.result;
+    const wb = XLSX.read(buf, { type: "array" });
+    pendingImportRows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+    document.getElementById("importDialog").showModal();
+  };
+  reader.readAsArrayBuffer(file);
+  e.target.value = ""; // 允许重复选择同一文件
+}
+
+function executeImport(mode) {
+  document.getElementById("importDialog").close();
+  if(!pendingImportRows) return;
+
+  if(mode === 'overwrite') {
+    if(!confirm(`确认覆盖？这将清空当前所有的 ${data.length} 条数据！`)) return;
+    data = [];
+  }
 
   let count = 0;
-  rows.forEach(r => {
+  pendingImportRows.forEach(r => {
     const title = String(r["刊名"] || r["刊名 "] || "").replace(/[《》]/g, "").trim();
     if(!title) return;
-    if(data.some(d => d.title === title)) return; 
+
+    // 追加导入时的去重逻辑：同名且同CN号（如果有的话）视为已存在
+    if(mode === 'append') {
+      const exists = data.some(d => d.title === title && (d.cn === r["国内刊号"] || d.cn === r["刊号"] || !r["国内刊号"]));
+      if(exists) return;
+    }
 
     const channels = [];
     if(r["渠道"]) {
@@ -676,7 +734,7 @@ async function importFiles(e) {
       });
     }
 
-    data.unshift({
+    data.push({
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
       title: title,
       db: r["收录网站"] || r["检索"] || "其他",
@@ -684,7 +742,7 @@ async function importFiles(e) {
       pages: r["起发版面"] || r["版面"] || "1",
       price: r["版面单价"] || r["成本价"] || "",
       req: r["收稿要求"] || r["收稿方向"] || "",
-      lastUpdate: new Date().toISOString().split("T")[0],
+      lastUpdate: r["最后更新"] || new Date().toISOString().split("T")[0],
       cn: r["国内刊号"] || r["刊号"] || "",
       issn: r["国际刊号"] || "",
       supervisor: r["主管单位"] || r["主管主办"] || "",
@@ -702,8 +760,8 @@ async function importFiles(e) {
 
   persist();
   renderList();
-  alert(`成功导入 ${count} 条数据`);
-  e.target.value = "";
+  pendingImportRows = null;
+  alert(mode === 'overwrite' ? `覆盖完成，已载入 ${count} 条数据` : `追加成功，新增 ${count} 条数据`);
 }
 
 window.onload = init;
