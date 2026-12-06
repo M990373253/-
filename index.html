@@ -203,16 +203,23 @@
         <input id="f_issueDate" type="month" class="form-control">
       </div>
     </div>
+    
+    <!-- 起发版面 + 字符数 + 单位 -->
     <div class="form-row">
-      <div class="form-group">
-        <label>起发版面</label>
-        <select id="f_pages" class="form-control"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+      <div class="form-group" style="flex: 2;">
+        <label>起发版面 & 字符数</label>
+        <div style="display:flex; gap:8px;">
+          <select id="f_pages" class="form-control" style="flex:1;"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+          <input id="f_words" class="form-control" placeholder="如: 4000" style="flex:1.5;">
+          <select id="f_words_unit" class="form-control" style="flex:1;"><option>字符</option><option>字</option></select>
+        </div>
       </div>
-      <div class="form-group">
+      <div class="form-group" style="flex: 1;">
         <label>版面单价 (元/版)</label>
         <input id="f_price" type="number" class="form-control" placeholder="如：1200">
       </div>
     </div>
+    
     <div class="form-group"><label>收稿要求/方向</label><textarea id="f_req" class="form-control" rows="3"></textarea></div>
 
     <div class="section-title">二级信息 (点击刊名展示)</div>
@@ -268,7 +275,7 @@ let data = JSON.parse(localStorage.getItem("journal_crm_v3") || "[]");
 let longPressTimer = null;
 let isLongPress = false;
 let countdownTimer = null;
-let pendingImportRows = null; // 暂存待导入的数据
+let pendingImportRows = null;
 
 // --- 初始化 ---
 function init() {
@@ -302,7 +309,6 @@ function renderList() {
   const tbody = document.getElementById("tableBody");
   tbody.innerHTML = "";
 
-  // 过滤与搜索（全字段）
   let filtered = data.filter(item => {
     const matchKw = !kw || 
       (item.title||"").toLowerCase().includes(kw) || 
@@ -314,7 +320,6 @@ function renderList() {
     return matchKw && matchDb;
   });
 
-  // 默认按更新时间降序排序 (最新在前面)
   filtered.sort((a, b) => {
     const dateA = a.lastUpdate ? new Date(a.lastUpdate).getTime() : 0;
     const dateB = b.lastUpdate ? new Date(b.lastUpdate).getTime() : 0;
@@ -332,7 +337,6 @@ function renderList() {
     const tr = document.createElement("tr");
     tr.dataset.id = item.id;
     
-    // 长按绑定
     tr.addEventListener("touchstart", (e) => startLongPress(e, item.id), {passive: true});
     tr.addEventListener("touchend", cancelLongPress);
     tr.addEventListener("touchmove", cancelLongPress);
@@ -354,12 +358,18 @@ function renderList() {
     
     let primaryCh = item.channels && item.channels.find(c => c.isPrimary) || (item.channels && item.channels[0]);
     let extraChCount = (item.channels && item.channels.length > 1) ? ` +${item.channels.length - 1}` : "";
+    
+    // 拼装版面与字符数 (带单位)
+    let pageStr = `${item.pages || 1} 版`;
+    if(item.words) {
+      pageStr += ` (${item.words}${item.words_unit || '字符'})`;
+    }
 
     tr.innerHTML = `
       <td><span class="cell-title" onclick="showInfo('${item.id}', event)">${item.title || '未命名'}</span></td>
       <td><span class="tag blue">${item.db || '其他'}</span></td>
       <td>${issueStr} ${updateHtml}</td>
-      <td><span class="tag green">${item.pages || 1} 版</span></td>
+      <td><span class="tag green">${pageStr}</span></td>
       <td class="price">${item.price ? item.price + ' 元/版' : '面议'}</td>
       <td><div class="cell-req" onclick="showReqFull('${item.id}', event)">${item.req || '无具体要求'}</div></td>
       <td>${primaryCh ? `<span class="cell-channel" onclick="showContacts('${item.id}', event)">${primaryCh.name}${extraChCount}</span>` : '无'}</td>
@@ -391,7 +401,7 @@ function startLongPress(e, id) {
     tr.classList.remove("long-pressing");
     if(navigator.vibrate) navigator.vibrate(50);
     openForm(id);
-  }, 2000); // 2秒触发
+  }, 2000);
 }
 
 function cancelLongPress(e) {
@@ -526,6 +536,8 @@ function openForm(id = null) {
     document.getElementById("f_db").value = item.db || "知网";
     document.getElementById("f_issueDate").value = item.issueDate || "";
     document.getElementById("f_pages").value = item.pages || "1";
+    document.getElementById("f_words").value = item.words || "";
+    document.getElementById("f_words_unit").value = item.words_unit || "字符"; // 回显单位
     document.getElementById("f_price").value = item.price || "";
     document.getElementById("f_req").value = item.req || "";
     document.getElementById("f_cn").value = item.cn || "";
@@ -548,7 +560,8 @@ function openForm(id = null) {
   } else {
     titleEl.textContent = "新增期刊";
     document.getElementById("f_id").value = "";
-    ["f_title","f_issueDate","f_price","f_req","f_cn","f_issn","f_super","f_sponsor","f_dup","f_aigc"].forEach(i => document.getElementById(i).value = "");
+    ["f_title","f_issueDate","f_price","f_req","f_cn","f_issn","f_super","f_sponsor","f_dup","f_aigc", "f_words"].forEach(i => document.getElementById(i).value = "");
+    document.getElementById("f_words_unit").value = "字符"; // 默认单位
     document.getElementById("f_db").value = "知网";
     document.getElementById("f_pages").value = "1";
     document.getElementById("f_cycle").value = "月刊";
@@ -636,6 +649,8 @@ function saveItem() {
     db: document.getElementById("f_db").value,
     issueDate: document.getElementById("f_issueDate").value,
     pages: document.getElementById("f_pages").value,
+    words: document.getElementById("f_words").value.trim(),
+    words_unit: document.getElementById("f_words_unit").value, // 保存单位
     price: document.getElementById("f_price").value,
     req: document.getElementById("f_req").value.trim(),
     lastUpdate: new Date().toISOString().split("T")[0],
@@ -676,7 +691,10 @@ function exportCSV() {
   const flatData = data.map(d => {
     const contacts = d.channels.flatMap(c => c.contacts.map(ct => `${c.name}(${ct.type}:${ct.value})`)).join(" | ");
     return {
-      "刊名": d.title, "收录网站": d.db, "刊期": d.issueDate, "起发版面": d.pages, "版面单价": d.price,
+      "刊名": d.title, "收录网站": d.db, "刊期": d.issueDate, 
+      "起发版面": d.pages, 
+      "字符数": d.words ? `${d.words}${d.words_unit || '字符'}` : "", 
+      "版面单价": d.price,
       "收稿要求": d.req, "国内刊号": d.cn, "国际刊号": d.issn, "主管单位": d.supervisor,
       "主办单位": d.sponsor, "出版周期": d.cycle, "查重(普通)": d.dup, "查重(AIGC)": d.aigc,
       "有无三要素": d.three, "出刊间隔": d.intervalType === '其他' ? d.intervalCustom : d.intervalType,
@@ -691,7 +709,6 @@ function exportCSV() {
   a.click();
 }
 
-// 文件选择后触发，先暂存，让用户选择导入方式
 function handleFileSelect(e) {
   const file = e.target.files[0];
   if (!file) return;
@@ -703,7 +720,7 @@ function handleFileSelect(e) {
     document.getElementById("importDialog").showModal();
   };
   reader.readAsArrayBuffer(file);
-  e.target.value = ""; // 允许重复选择同一文件
+  e.target.value = "";
 }
 
 function executeImport(mode) {
@@ -720,7 +737,6 @@ function executeImport(mode) {
     const title = String(r["刊名"] || r["刊名 "] || "").replace(/[《》]/g, "").trim();
     if(!title) return;
 
-    // 追加导入时的去重逻辑：同名且同CN号（如果有的话）视为已存在
     if(mode === 'append') {
       const exists = data.some(d => d.title === title && (d.cn === r["国内刊号"] || d.cn === r["刊号"] || !r["国内刊号"]));
       if(exists) return;
@@ -734,12 +750,28 @@ function executeImport(mode) {
       });
     }
 
+    // 智能解析字符数与单位
+    let wordsStr = String(r["字符数"] || "").trim();
+    let wordsNum = "";
+    let wordsUnit = "字符";
+    if(wordsStr) {
+      const match = wordsStr.match(/^(\d+)\s*(字|字符)?/);
+      if(match) {
+        wordsNum = match[1];
+        if(match[2]) wordsUnit = match[2];
+      } else {
+        wordsNum = wordsStr; // 如果没数字，就把整个当数字
+      }
+    }
+
     data.push({
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
       title: title,
       db: r["收录网站"] || r["检索"] || "其他",
       issueDate: r["刊期"] || "",
       pages: r["起发版面"] || r["版面"] || "1",
+      words: wordsNum,
+      words_unit: wordsUnit,
       price: r["版面单价"] || r["成本价"] || "",
       req: r["收稿要求"] || r["收稿方向"] || "",
       lastUpdate: r["最后更新"] || new Date().toISOString().split("T")[0],
