@@ -1,4 +1,4 @@
-const CACHE = "journal-v5";
+const CACHE = "journal-v7";
 const ASSETS = [
   "./", "./index.html", "./manifest.json", "./icon.svg",
   "https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"
